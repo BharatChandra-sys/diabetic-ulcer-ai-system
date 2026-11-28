@@ -29,7 +29,7 @@
    - Format: `postgresql://[user]:[password]@[host]/[database]?sslmode=require`
    - Example:
      ```
-     postgresql://neondb_owner:npg_xTSBZ5ej3JDh@ep-nameless-cherry-axj5jyim-pooler.c-4.us-east-2.aws.neon.tech/neondb?sslmode=require
+     postgresql://<user>:<password>@<your-neon-host>/neondb?sslmode=require
      ```
    - **Save this connection string** - you'll need it for Render
 
