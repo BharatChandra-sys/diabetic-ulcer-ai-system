@@ -1,189 +1,109 @@
-# DFU-AI — Diabetic Ulcer Detection System
-
 <div align="center">
 
-[![Python](https://img.shields.io/badge/Python-3.11-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.109-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
-[![PyTorch](https://img.shields.io/badge/PyTorch-2.0-EE4C2C?style=flat-square&logo=pytorch&logoColor=white)](https://pytorch.org/)
-[![TailwindCSS](https://img.shields.io/badge/Tailwind-3.4-38BDF8?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
-[![License](https://img.shields.io/badge/License-MIT-22c55e?style=flat-square)](LICENSE)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="frontend/public/logo-dark.png" />
+  <img src="frontend/public/logo.png" alt="UlcerTrace" width="360" />
+</picture>
 
-[![API Endpoints](https://img.shields.io/badge/API-41%20Endpoints-6366f1?style=flat-square&logo=swagger)](http://localhost:8000/docs)
-[![Models](https://img.shields.io/badge/ML%20Models-CNN%20%7C%20Multimodal%20%7C%20Segmentation-f97316?style=flat-square)](backend/app/ml/)
-[![Deployment](https://img.shields.io/badge/Deploy-Render%20%7C%20Neon%20%7C%20Vercel-0ea5e9?style=flat-square)](DEPLOY.md)
-[![Health](https://img.shields.io/badge/Uptime-Monitored-22c55e?style=flat-square&logo=prometheus)](http://localhost:8000/health)
+### AI screening and tracking for diabetic foot ulcers
 
-<br/>
+Take a photo of a foot, get an instant risk assessment, see exactly where the AI looked, and track changes over time.
 
-**An explainable AI clinical decision support system for detecting and monitoring diabetic foot ulcers.**  
-Upload a foot image, enter patient data, get an instant AI-powered risk assessment with visual explanations.
+[![React](https://img.shields.io/badge/React-19-0a7d77?style=flat-square&logo=react&logoColor=white)](https://react.dev/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-backend-0a7d77?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![PyTorch](https://img.shields.io/badge/PyTorch-models-0a7d77?style=flat-square&logo=pytorch&logoColor=white)](https://pytorch.org/)
+[![Firebase](https://img.shields.io/badge/Firebase-Auth-0b2333?style=flat-square&logo=firebase&logoColor=white)](https://firebase.google.com/docs/auth)
+[![Hugging Face](https://img.shields.io/badge/Inference-HF%20Spaces-0b2333?style=flat-square&logo=huggingface&logoColor=white)](huggingface-ml-service/)
+[![License](https://img.shields.io/badge/License-MIT-0b2333?style=flat-square)](License)
 
 </div>
 
 ---
 
-## Live Demo — Real Results
+## Why UlcerTrace
 
-> All screenshots below are from **actual test runs** using real dataset images. No mockups.
+Diabetic foot ulcers affect millions of people every year and are a leading cause of lower-limb amputation. Most are preventable when caught early, but early signs are easy to miss, and most AI tools behave as black boxes that patients and clinicians can't trust.
 
-### AI Scan Results — 100% Confidence Detection
+UlcerTrace is a mobile-first web app that makes regular foot checks quick and understandable:
 
-<img src="scripts/demo_assets/screenshots/real_test/06_results_page.png" alt="AI Scan Results showing ulcer detection with Grad-CAM heatmap" width="100%"/>
+- **Scan** a photo with your phone camera or upload one.
+- **Understand** the result: a risk level, a 0–100 risk score, and a Grad-CAM heatmap showing which part of the image drove the decision.
+- **Act**: clear next steps for each risk level, plus a care assistant for follow-up questions.
+- **Track**: every scan is saved to your account, with a risk trend chart and downloadable PDF reports to share with your care team.
 
-*Real diabetic foot ulcer image processed through the CNN model. Left: original image. Right: Grad-CAM heatmap highlighting the infected region. The system correctly identified the ulcer with 100% confidence and flagged Very High risk.*
-
----
-
-### Foot Scan Upload — Real Image Loaded
-
-<img src="scripts/demo_assets/screenshots/real_test/04_real_image_preview.png" alt="Foot scan upload page with real ulcer image loaded" width="100%"/>
-
-*Drag-and-drop upload interface. The real `diabetic-foot-ulcer.jpg` dataset image is loaded and ready for analysis.*
-
----
-
-### Health Metrics & Analysis Form
-
-<img src="scripts/demo_assets/screenshots/real_test/05_metrics_filled.png" alt="Health metrics form with patient data filled in" width="100%"/>
-
-*Patient clinical data (Age 68, BMI 32, Blood Sugar 145) combined with the uploaded image feeds the multimodal AI model.*
-
----
-
-### Main Dashboard
-
-<img src="scripts/demo_assets/screenshots/real_test/02_dashboard.png" alt="Main application dashboard" width="100%"/>
-
-*Real-time overview of scan history, risk distribution, and patient activity.*
-
----
-
-### Patient History
-
-<img src="scripts/demo_assets/screenshots/real_test/07_history.png" alt="Patient scan history page" width="100%"/>
-
-*Browse past analyses with risk level filters and full scan records.*
-
----
-
-### Login & Authentication
-
-<img src="scripts/demo_assets/screenshots/real_test/01_login_filled.png" alt="Login page" width="100%"/>
-
-*JWT-based authentication with registration, forgot password, and token-based session management.*
-
----
-
-### API Documentation
-
-<img src="scripts/demo_assets/screenshots/real_test/08_api_docs.png" alt="Swagger API documentation" width="100%"/>
-
-*41 endpoints auto-documented via FastAPI's Swagger UI.*
-
----
-
-## Proven Results — Real Dataset Test
-
-5 real diabetic foot ulcer images from the dataset were tested against the live API:
-
-| Image | Prediction | Confidence | Risk Level | Grad-CAM | Latency |
-|-------|-----------|:----------:|:----------:|:--------:|:-------:|
-| `diabetic-foot-ulcer.jpg` | **ULCER** | **100.0%** | Very High | ✅ | 3668 ms |
-| `diabetic_foot_ulcer.jpg` | **ULCER** | **100.0%** | Very High | ✅ | 2563 ms |
-| `14.jpg` | **ULCER** | **100.0%** | Very High | ✅ | 2362 ms |
-| `DiabeticPicture4.jpg` | **ULCER** | **99.9%** | Very High | ✅ | 2511 ms |
-| `hallux-IPJ-ulcer-post1A.jpg` | **ULCER** | **100.0%** | Very High | ✅ | 2594 ms |
-
-**5/5 correctly classified. Grad-CAM heatmap and overlay generated for every image.**
-
-To reproduce:
-```bash
-python scripts/real_image_test.py
-```
-
----
-
-## What It Does
-
-Diabetic foot ulcers affect millions of patients yearly and are a leading cause of amputation. Most AI tools behave as black boxes — clinicians can't trust what they can't understand.
-
-MedVision AI solves this by combining:
-
-- **Image analysis** — CNN model detects ulcers from photos
-- **Clinical data fusion** — age, BMI, diabetes duration, infection signs
-- **Explainability** — Grad-CAM heatmaps show *where* the model looked; SHAP/LIME show *why* it decided
-- **Risk scoring** — 0–100% risk score with severity classification
-- **Recommendations** — tailored clinical next steps based on risk level
+> **Medical disclaimer:** UlcerTrace is a screening aid for education and research. It does not diagnose and does not replace a doctor or foot-care specialist.
 
 ---
 
 ## Features
 
-**AI / ML**
-- CNN-based ulcer detection from foot images
-- Multimodal model fusing image + clinical features
-- U-Net segmentation for ulcer area estimation
-- Grad-CAM heatmap visualization
-- SHAP + LIME feature importance explanations
-- Confidence-thresholded predictions (65% minimum)
-
-**Application**
-- JWT authentication (login / signup / password reset)
-- Drag-and-drop image upload
-- Real-time AI inference with progress indicator
-- Scan results page with original image + AI heatmap side by side
-- Patient history with risk-level filtering
-- PDF report generation
-- AI chatbot workspace
-
-**Infrastructure**
-- 41 REST API endpoints
-- 5 health check endpoints for uptime monitoring
-- Prometheus metrics
-- Redis caching (optional)
-- Cloudinary image storage
-- SQLAlchemy with PostgreSQL / SQLite
+| | |
+|---|---|
+| 📷 **Foot scan** | Camera capture or drag-and-drop upload, photo tips, automatic resizing of large phone photos, live progress while the model runs |
+| 🧠 **Explainable results** | Risk level and score, model confidence, severity, Grad-CAM heatmap toggle, a plain-language explanation, factor weights and recommended next steps |
+| 📈 **Dashboard & history** | Latest status, scan stats, an interactive risk-over-time chart, filter by risk level, history grouped by month |
+| ❤️ **Health check** | Risk estimate from age, BMI, blood sugar and diabetes duration, with a built-in BMI calculator |
+| 💬 **Care assistant** | Foot-care Q&A with suggested follow-ups; opens pre-filled from a scan result |
+| 📄 **Reports** | One-click PDF export of saved scans; share a result summary via the native share sheet |
+| 🔐 **Accounts** | Firebase Authentication (email/password and Google), password reset by email |
+| 📱 **Built for phones** | Native-style header with back buttons, bottom tab bar, safe-area support, 16px inputs (no iOS zoom), installable as a home-screen app |
+| 🌗 **Light & dark** | Follows the system theme, or pick one in Settings |
 
 ---
 
-## Tech Stack
+## How it works
 
-| Layer | Technology |
-|-------|-----------|
-| Frontend | React 19, Vite, Tailwind CSS, React Router v7 |
-| Backend | FastAPI, SQLAlchemy, Pydantic, Uvicorn |
-| ML | PyTorch, ONNX Runtime, OpenCV |
-| Explainability | Grad-CAM, SHAP, LIME |
-| Database | PostgreSQL (Neon) / SQLite |
-| Storage | Cloudinary / local uploads |
-| Auth | JWT (python-jose, bcrypt) |
-| Monitoring | Prometheus, UptimeRobot |
-| Deploy | Render, Fly.io, Docker |
-
----
-
-## Quick Start
-
-### 1. Clone
-
-```bash
-git clone https://github.com/BharatChandra-sys/diabetic-ulcer-ai-system.git
-cd diabetic-ulcer-ai-system
+```
+ ┌──────────────────────────────┐  sign in  ┌──────────────────────┐
+ │  UlcerTrace web app (React)  │─────────▶│  Firebase Auth        │
+ │  Vercel · mobile + desktop   │◀─────────│  email · Google       │
+ └──────────────┬───────────────┘  ID token └──────────────────────┘
+                │ HTTPS + Bearer <Firebase ID token>
+ ┌──────────────▼───────────────────────────────────────────────┐
+ │  FastAPI backend (Render / Cloud Run)                        │
+ │  verifies token · /predictions · /health-metrics · /chat     │
+ │  /reports (PDF) · risk scoring · recommendations             │
+ └──────┬──────────────────────────────┬────────────────────────┘
+        │                              │
+ ┌──────▼────────┐        ┌────────────▼──────────────────────────┐
+ │ PostgreSQL /  │        │ ML inference                          │
+ │ SQLite        │        │ • Hugging Face Space (HUGGINGFACE_ML_URL)
+ │ scan history  │        │ • or local PyTorch (CNN + Grad-CAM)   │
+ └───────────────┘        └───────────────────────────────────────┘
 ```
 
-### 2. Backend
+1. The user signs in with Firebase in the browser. Every API call carries the Firebase ID token, which the backend verifies with the Firebase Admin SDK.
+2. `POST /predictions/analyze` receives the photo and optional health details, runs the model (remote Hugging Face Space if `HUGGINGFACE_ML_URL` is set, otherwise local PyTorch), computes the risk score and recommendations, and saves the result to the user's history.
+3. The app renders the result with the Grad-CAM overlay, and the dashboard plots the trend across saved scans.
+
+### Risk levels
+
+| Risk score | Level | What the app tells the user |
+|:---:|---|---|
+| < 20 | Low | Keep up daily foot checks and routine care |
+| 20–39 | Moderate | Book a check-up with your care team soon |
+| 40–69 | High | Contact your doctor or foot specialist promptly |
+| ≥ 70 | Very high | Seek care today; emergency care for fever, spreading redness or severe pain |
+
+---
+
+## Quick start
+
+**Requirements:** Python 3.11, Node 20+, a Firebase project with Email/Password (and optionally Google) sign-in enabled.
+
+### 1. Backend
 
 ```bash
 cd backend
 python -m venv venv
-venv\Scripts\activate          # Windows
-# source venv/bin/activate     # Mac/Linux
+venv\Scripts\activate            # Windows  (macOS/Linux: source venv/bin/activate)
 pip install -r requirements.txt
-uvicorn backend.app.main:app --reload --host 0.0.0.0 --port 8000
+uvicorn app.main:app --reload --port 8000
 ```
 
-### 3. Frontend
+API: http://localhost:8000 · Interactive docs: http://localhost:8000/docs
+
+### 2. Frontend
 
 ```bash
 cd frontend
@@ -191,228 +111,125 @@ npm install
 npm run dev
 ```
 
-### 4. Open
+App: http://localhost:5173
 
-| Service | URL |
-|---------|-----|
-| App | http://localhost:5173 |
-| API | http://localhost:8000 |
-| Docs | http://localhost:8000/docs |
-| Health | http://localhost:8000/health |
+### 3. Environment variables
 
----
-
-## Environment Variables
-
-Copy `.env.template` to `backend/.env` and fill in:
+**`frontend/.env`**
 
 ```env
-DATABASE_URL=postgresql://user:pass@host/db
-SECRET_KEY=your-secret-key-here
-JWT_SECRET_KEY=your-jwt-secret-here
-CLOUDINARY_CLOUD_NAME=your-cloud
-CLOUDINARY_API_KEY=your-key
-CLOUDINARY_API_SECRET=your-secret
+VITE_API_BASE_URL=http://localhost:8000
+VITE_FIREBASE_API_KEY=...
+VITE_FIREBASE_AUTH_DOMAIN=your-project.firebaseapp.com
+VITE_FIREBASE_PROJECT_ID=your-project
+VITE_FIREBASE_STORAGE_BUCKET=your-project.appspot.com
+VITE_FIREBASE_MESSAGING_SENDER_ID=...
+VITE_FIREBASE_APP_ID=...
+```
+
+**`backend/.env`** (see `.env.template` for the full list)
+
+```env
+DATABASE_URL=sqlite:///./medvision.db           # or a PostgreSQL URL
+FIREBASE_PROJECT_ID=your-project
+FIREBASE_SERVICE_ACCOUNT_PATH=path/to/service-account.json   # or FIREBASE_SERVICE_ACCOUNT_JSON
+HUGGINGFACE_ML_URL=https://your-space.hf.space  # optional: use remote inference
 ENVIRONMENT=development
 ```
 
----
-
-## API Endpoints
-
-### Health
-```
-GET  /health          → system status
-GET  /health/ping     → uptime ping
-GET  /health/ready    → readiness probe
-GET  /health/live     → liveness probe
-GET  /health/status   → CPU / memory / disk metrics
-```
-
-### Auth
-```
-POST /auth/register
-POST /auth/login           → returns JWT
-POST /auth/forgot-password
-POST /auth/reset-password
-POST /auth/change-password
-```
-
-### Core
-```
-POST /upload              → upload image, returns URL
-POST /predict             → run AI inference
-GET  /reports/            → user's scan history
-GET  /patients/           → patient list
-POST /patients/           → create patient
-GET  /statistics          → system analytics
-GET  /diagnostics         → system diagnostics
-```
-
-Full interactive docs: **http://localhost:8000/docs**
+> Never commit `.env` files or Firebase service-account JSON. Add your deployed domain under Firebase Console → Authentication → Settings → Authorized domains.
 
 ---
 
-## Project Structure
+## API used by the app
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `POST` | `/predictions/analyze` | Analyse a foot photo (+ optional age, BMI, diabetes duration, infection signs) and save to history |
+| `GET` | `/predictions/{id}` | Fetch a scan result |
+| `GET` | `/predictions/history?limit=&offset=` | Paginated scan history for the signed-in user |
+| `GET` | `/reports/export-pdf/{id}` | PDF report for a saved scan |
+| `POST` | `/health-metrics/assess` | Risk estimate from age, BMI, blood sugar, diabetes duration |
+| `POST` | `/chat/message` | Care assistant reply and suggested follow-ups |
+| `GET` | `/health` | Service health check |
+
+Full reference: [API_DOCUMENTATION.md](API_DOCUMENTATION.md) or `/docs` on a running backend.
+
+---
+
+## Models & explainability
+
+- **Classifier:** CNN that labels a foot photo as ulcer / normal, served from the Hugging Face Space in [`huggingface-ml-service/`](huggingface-ml-service/) or locally from [`backend/app/ml/`](backend/app/ml/). Weights live in [`model_weights/`](model_weights/).
+- **Grad-CAM:** heatmap of the image regions that drove the prediction, overlaid on the original photo.
+- **Risk score:** combines model confidence with clinical factors (age, BMI, diabetes duration, infection signs) and estimated affected area into a 0–100 score.
+- **Explanation:** every result includes a plain-language summary, for example:
+
+> *"The model detected a diabetic foot ulcer with 100.0% confidence. Overall risk assessment: Very High. Key clinical risk factors: advanced age (68 years), high BMI (32.4), long diabetes duration (14 years)."*
+
+**Smoke test.** `python scripts/real_image_test.py` runs five ulcer images from `datasets/` through the live API; all five were classified as ulcer with Grad-CAM generated. Five positive images can show the pipeline works end to end, but they say nothing about accuracy. Use a held-out test set with both classes for that (see [`mlops/`](mlops/)).
+
+---
+
+## Project structure
 
 ```
 diabetic-ulcer-ai-system/
-├── backend/
-│   ├── app/
-│   │   ├── auth/               JWT auth + password reset
-│   │   ├── routes/             41 API endpoints
-│   │   ├── services/           Business logic
-│   │   ├── ml/                 CNN, multimodal, segmentation models
-│   │   ├── explainability/     Grad-CAM, SHAP, LIME
-│   │   ├── pipelines/          Inference + preprocessing pipelines
-│   │   ├── monitoring/         Prometheus metrics
-│   │   ├── main.py
-│   │   └── config.py
-│   └── requirements.txt
-│
-├── frontend/
+├── frontend/                    UlcerTrace web app (React 19 + Vite + Tailwind)
+│   ├── public/                  Logo, icons, web manifest
 │   └── src/
-│       ├── pages/              11 pages (Login, Dashboard, Scan, Results, History…)
-│       ├── components/         Reusable UI components
-│       └── services/           API client (Axios)
+│       ├── pages/               Dashboard, NewScan, ScanResults, History, HealthCheck,
+│       │                        Assistant, Settings, Login, Signup, Forgot/ResetPassword
+│       ├── components/          App shell (sidebar, top bar, tab bar), charts, UI kit
+│       ├── contexts/            Auth (Firebase), theme, toasts
+│       ├── lib/                 Risk levels, formatting, image prep, profile storage
+│       ├── services/api.js      Axios client (attaches Firebase ID token)
+│       └── firebase.js          Firebase Auth setup
 │
-├── datasets/
-│   └── images/test/            Real diabetic ulcer dataset images
+├── backend/app/                 FastAPI service
+│   ├── routes/                  analyze, predictions_history, health_metrics, chat, reports…
+│   ├── auth/                    Firebase token verification
+│   ├── services/                Local + remote inference, PDF, reports
+│   ├── ml/  explainability/     Models, Grad-CAM, SHAP/LIME
+│   └── main.py
 │
-├── scripts/
-│   ├── real_image_test.py      End-to-end test with real images
-│   ├── capture_demo_screenshots.py
-│   └── demo_assets/screenshots/real_test/   ← screenshots in this README
-│
-├── render.yaml                 Render deployment blueprint
-├── fly.toml                    Fly.io deployment config
-└── docker-compose.yml
+├── huggingface-ml-service/      Remote inference service (Hugging Face Spaces)
+├── model_weights/               Trained model weights
+├── mlops/  notebooks/           Training and experiments
+├── datasets/                    Sample images
+└── scripts/                     End-to-end and image tests
 ```
+
+---
+
+## Brand
+
+| | Colour | Used for |
+|---|---|---|
+| ![](https://img.shields.io/badge/-%20%20%20%20-0b2333?style=flat-square) | Navy `#0B2333` | Text, sidebar callouts, auth panel |
+| ![](https://img.shields.io/badge/-%20%20%20%20-0a7d77?style=flat-square) | Teal `#0A7D77` (logo `#0A857F`) | Primary actions, low-risk states, charts |
+| ![](https://img.shields.io/badge/-%20%20%20%20-cff0ea?style=flat-square) | Mint `#CFF0EA` | Highlights, soft backgrounds |
+
+Type: **Outfit** for headings, **Inter** for body text. Logo files: `frontend/public/logo.png`, `logo-dark.png` (for dark backgrounds), `mark.png` (icon only).
 
 ---
 
 ## Deployment
 
-**Full guide: [DEPLOY.md](DEPLOY.md)**
+- **Frontend:** Vercel (`frontend/vercel.json` handles SPA routing). Set the `VITE_*` variables in the project settings.
+- **Backend:** Render ([`render.yaml`](render.yaml)) or Google Cloud Run ([`Dockerfile.cloudrun`](Dockerfile.cloudrun)).
+- **ML inference:** Hugging Face Spaces ([`huggingface-ml-service/`](huggingface-ml-service/)), enabled with `HUGGINGFACE_ML_URL`.
 
-Stack: **Render** (backend Docker) + **Neon** (PostgreSQL free) + **Vercel** (frontend)
-
-```bash
-# 1. Get Neon free DB → https://neon.tech
-# 2. Deploy backend → https://dashboard.render.com → New Web Service → connect repo
-# 3. Add 5 env vars in Render (see DEPLOY.md)
-# 4. Deploy frontend → https://vercel.com/new → connect repo
-```
-
-### Local Development
-
-```bash
-# Backend
-python -m venv venv & venv\Scripts\activate
-pip install -r backend/requirements.txt
-uvicorn backend.app.main:app --reload --port 8000
-
-# Frontend
-cd frontend && npm install && npm run dev
-
-# Or Docker
-docker-compose up --build
-```
-
----
-
-## Architecture
-
-```
-┌─────────────────────────────────────────────────────┐
-│                    React Frontend                    │
-│         Login / Dashboard / Scan / History          │
-└────────────────────┬────────────────────────────────┘
-                     │ HTTPS / REST
-┌────────────────────▼────────────────────────────────┐
-│                  FastAPI Backend                     │
-│   Auth │ Upload │ Predict │ Reports │ Patients      │
-└──────┬──────────────────┬──────────────────┬────────┘
-       │                  │                  │
-┌──────▼──────┐  ┌────────▼──────┐  ┌───────▼───────┐
-│  PostgreSQL  │  │  ML Pipeline  │  │  Cloudinary   │
-│  (Neon)      │  │  CNN + Grad-  │  │  Image Store  │
-│              │  │  CAM + SHAP   │  │               │
-└─────────────┘  └───────────────┘  └───────────────┘
-```
-
----
-
-## System Architecture Diagrams
-
-### Overall Architecture
-
-<img width="4992" height="916" alt="architecture" src="https://github.com/user-attachments/assets/90d6f38f-e2e9-4a13-9440-54bb0631bfbb" />
-
-### Prediction Pipeline
-
-<img width="1063" height="1683" alt="pipeline" src="https://github.com/user-attachments/assets/fd0fcbcc-1502-47b2-b63a-5ff43791e72a" />
-
-### Ulcer Progression Tracking
-
-<img width="1150" height="1345" alt="progression" src="https://github.com/user-attachments/assets/914ba666-da7d-4772-ae9a-0ee1cd22b298" />
-
-### Backend API Flow
-
-<img width="2356" height="1266" alt="api-flow" src="https://github.com/user-attachments/assets/d224691b-b6e5-4296-a2a5-c5fcff5f74e6" />
-
----
-
-## Codebase Stats
-
-| Metric | Value |
-|--------|-------|
-| Python files | 83 |
-| JS / JSX files | 22 |
-| Lines of code | 12,223 |
-| API routes | 41 |
-| React pages | 11 |
-| React components | 17 |
-| Backend services | 9 |
-| ML model files | 15 |
-
----
-
-## Explainability
-
-**Grad-CAM** highlights the image regions the CNN focused on when making its decision. The heatmap is overlaid on the original image so clinicians can see exactly where the model detected abnormalities.
-
-**SHAP / LIME** quantifies which clinical features (age, BMI, diabetes duration, infection signs) contributed most to the risk score. Each prediction includes a natural language explanation:
-
-> *"The model detected a diabetic foot ulcer with 100.0% confidence. Overall risk assessment: Very High (87%). Key clinical risk factors: advanced age (68), high BMI (32.4), long diabetes duration (14 years), moderate infection signs. The most influential clinical feature was Infection Signs (importance: 0.36)."*
-
----
-
-## Reproducing the Tests
-
-```bash
-# Full end-to-end test with real dataset images
-python scripts/real_image_test.py
-
-# API-only test
-python scripts/e2e_test.py
-
-# Capture all page screenshots
-python scripts/capture_demo_screenshots.py
-```
-
-All require the backend (`port 8000`) and frontend (`port 5173`) to be running.
+Step-by-step guides: [DEPLOY.md](DEPLOY.md) · [HYBRID_DEPLOYMENT_GUIDE.md](HYBRID_DEPLOYMENT_GUIDE.md) · [CLOUD_RUN_DEPLOYMENT.md](CLOUD_RUN_DEPLOYMENT.md)
 
 ---
 
 ## License
 
-MIT — see [LICENSE](LICENSE). Built for educational and research purposes.
-
----
+MIT — see [License](License). Built for education and research.
 
 <div align="center">
-
-Built with ❤️ for better healthcare
-
+<br/>
+<img src="frontend/public/mark.png" alt="" width="40" />
+<br/>
+<sub>UlcerTrace · spot foot problems early, track healing clearly</sub>
 </div>

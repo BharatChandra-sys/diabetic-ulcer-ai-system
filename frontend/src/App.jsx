@@ -1,98 +1,121 @@
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+﻿import { lazy, Suspense, useEffect } from 'react'
+import { Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router-dom'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
+import { ThemeProvider } from './contexts/ThemeContext'
+import { ToastProvider } from './contexts/ToastContext'
 
-import Login               from './pages/Login'
-import Signup              from './pages/Signup'
-import ForgotPassword      from './pages/ForgotPassword'
-import ResetPassword       from './pages/ResetPassword'
-import Dashboard           from './pages/Dashboard'
-import FootScanAnalysis    from './pages/FootScanAnalysis'
-import ScanResults         from './pages/ScanResults'
-import HealthMetricsResults from './pages/HealthMetricsResults'
-import AccountSettings     from './pages/AccountSettings'
-import ChatbotWorkspace    from './pages/ChatbotWorkspace'
-import History             from './pages/History'
-import { logout }          from './services/api'
+const Login = lazy(() => import('./pages/Login'))
+const Signup = lazy(() => import('./pages/Signup'))
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'))
+const ResetPassword = lazy(() => import('./pages/ResetPassword'))
+const Dashboard = lazy(() => import('./pages/Dashboard'))
+const NewScan = lazy(() => import('./pages/NewScan'))
+const ScanResults = lazy(() => import('./pages/ScanResults'))
+const History = lazy(() => import('./pages/History'))
+const HealthCheck = lazy(() => import('./pages/HealthCheck'))
+const Assistant = lazy(() => import('./pages/Assistant'))
+const Settings = lazy(() => import('./pages/Settings'))
+const NotFound = lazy(() => import('./pages/NotFound'))
 
-// ── Full-screen loading spinner ───────────────────────────────────────────────
-function LoadingScreen() {
+function Splash() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-surface">
-      <div className="flex flex-col items-center gap-md">
-        <div className="flex items-center gap-sm">
-          <img
-            alt="MedVision AI logo"
-            className="h-12 w-12 object-contain"
-            src="https://lh3.googleusercontent.com/aida/AP1WRLtPhFC4UXGrBEfVYI_xJgb2ekO8uk4UTzjUSqbH-e7jh7iHcRp3oRC9NeY2aVIb9ANHyG-4TIfeLhGUOc-jPxuqZuEZrchuPLi9kKfmbLhmCLTg-1Yq1R7wqkxncx9_JdoiGXQPX8T4TcBubjkBuzg_lioaomAe5qopKu-8ePyeWu8vlYxsCnuc7MmeZI5ivEfwAr4YPDWimz_v4BtcvKqiLNWH7RoFnwOqQ5BpMKJ1KVVmqA3GH_OfqJo"
-          />
-          <span className="font-headline-lg text-headline-lg text-primary-container">MedVision AI</span>
-        </div>
-        <div className="h-1 w-48 rounded-full bg-surface-container overflow-hidden">
-          <div className="h-full w-1/3 rounded-full bg-primary-container animate-[shimmer_1.5s_infinite]" />
-        </div>
-        <p className="font-body-md text-body-md text-on-surface-variant">Loading your workspace...</p>
+    <div className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-bg" role="status" aria-label="Loading">
+      <img src="/mark.png" alt="" className="h-14 animate-pulse dark:hidden" />
+      <img src="/mark-dark.png" alt="" className="hidden h-14 animate-pulse dark:block" />
+      <div className="relative h-1 w-40 overflow-hidden rounded-full bg-surface-2">
+        <div className="absolute inset-y-0 w-1/2 rounded-full bg-brand animate-shimmer" />
       </div>
     </div>
   )
 }
 
-// ── Protected route — redirects to /login if not authenticated ────────────────
-// Shows loading skeleton while Firebase resolves auth state
-// Authenticated users hit the page directly — no flash to login
-function ProtectedRoute({ children }) {
+function RequireAuth({ children }) {
   const { user, loading } = useAuth()
   const location = useLocation()
-
-  if (loading) return <LoadingScreen />
-  if (!user)   return <Navigate to="/login" state={{ from: location }} replace />
+  if (loading) return <Splash />
+  if (!user) return <Navigate to="/login" state={{ from: location }} replace />
   return children
 }
 
-// ── Public route — redirects to /dashboard if already logged in ───────────────
-// Shows loading during auth check so logged-in users never see the login flash
-function PublicRoute({ children }) {
+function GuestOnly({ children }) {
   const { user, loading } = useAuth()
-  if (loading) return <LoadingScreen />
-  if (user)    return <Navigate to="/dashboard" replace />
+  const location = useLocation()
+  if (loading) return <Splash />
+  if (user) return <Navigate to={location.state?.from?.pathname || '/dashboard'} replace />
   return children
 }
 
-// ── Inner app (has access to useAuth) ────────────────────────────────────────
+// Old URLs from the previous UI keep working.
+function LegacyScanResults() {
+  const [params] = useSearchParams()
+  const id = params.get('id')
+  return <Navigate to={id ? `/scan/${id}` : '/history'} replace />
+}
+
+const TITLES = {
+  '/login': 'Sign in',
+  '/signup': 'Create account',
+  '/forgot-password': 'Reset password',
+  '/reset-password': 'Set new password',
+  '/dashboard': 'Dashboard',
+  '/scan': 'New scan',
+  '/history': 'Scan history',
+  '/health-check': 'Health check',
+  '/assistant': 'Care assistant',
+  '/settings': 'Settings',
+}
+
+function useDocumentTitle() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    const t = TITLES[pathname] || (pathname.startsWith('/scan/') ? 'Scan result' : null)
+    document.title = t ? `${t} · UlcerTrace` : 'UlcerTrace — AI Diabetic Foot Ulcer Screening'
+    window.scrollTo(0, 0)
+  }, [pathname])
+}
+
 function AppRoutes() {
+  useDocumentTitle()
+  const guarded = (el) => <RequireAuth>{el}</RequireAuth>
+  const guest = (el) => <GuestOnly>{el}</GuestOnly>
+
   return (
-    <Routes>
-      {/* Public — redirect to dashboard if already signed in */}
-      <Route path="/login"          element={<PublicRoute><Login /></PublicRoute>} />
-      <Route path="/signup"         element={<PublicRoute><Signup /></PublicRoute>} />
-      <Route path="/forgot-password" element={<PublicRoute><ForgotPassword /></PublicRoute>} />
+    <Suspense fallback={<Splash />}>
+      <Routes>
+        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/login" element={guest(<Login />)} />
+        <Route path="/signup" element={guest(<Signup />)} />
+        <Route path="/forgot-password" element={guest(<ForgotPassword />)} />
+        <Route path="/reset-password" element={<ResetPassword />} />
 
-      {/* Firebase sends password-reset emails with ?oobCode=... and mode=resetPassword.
-          The link goes to your authDomain/__/auth/action which then redirects to
-          your app at /reset-password?oobCode=...  (configure in Firebase console:
-          Authentication → Templates → Edit → Action URL = https://your-app.com/reset-password) */}
-      <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/dashboard" element={guarded(<Dashboard />)} />
+        <Route path="/scan" element={guarded(<NewScan />)} />
+        <Route path="/scan/:id" element={guarded(<ScanResults />)} />
+        <Route path="/history" element={guarded(<History />)} />
+        <Route path="/health-check" element={guarded(<HealthCheck />)} />
+        <Route path="/assistant" element={guarded(<Assistant />)} />
+        <Route path="/settings" element={guarded(<Settings />)} />
 
-      {/* Protected — require Firebase auth */}
-      <Route path="/dashboard"              element={<ProtectedRoute><Dashboard onLogout={logout} /></ProtectedRoute>} />
-      <Route path="/foot-scan-analysis"     element={<ProtectedRoute><FootScanAnalysis onLogout={logout} /></ProtectedRoute>} />
-      <Route path="/scan-results"           element={<ProtectedRoute><ScanResults onLogout={logout} /></ProtectedRoute>} />
-      <Route path="/health-metrics-results" element={<ProtectedRoute><HealthMetricsResults onLogout={logout} /></ProtectedRoute>} />
-      <Route path="/account-settings"       element={<ProtectedRoute><AccountSettings onLogout={logout} /></ProtectedRoute>} />
-      <Route path="/chatbot"                element={<ProtectedRoute><ChatbotWorkspace onLogout={logout} /></ProtectedRoute>} />
-      <Route path="/history"                element={<ProtectedRoute><History onLogout={logout} /></ProtectedRoute>} />
+        <Route path="/foot-scan-analysis" element={<Navigate to="/scan" replace />} />
+        <Route path="/scan-results" element={<LegacyScanResults />} />
+        <Route path="/chatbot" element={<Navigate to="/assistant" replace />} />
+        <Route path="/account-settings" element={<Navigate to="/settings" replace />} />
+        <Route path="/health-metrics-results" element={<Navigate to="/health-check" replace />} />
 
-      {/* Catch-all - redirect to login for non-authenticated, dashboard for authenticated */}
-      <Route path="/"  element={<PublicRoute><Login /></PublicRoute>} />
-      <Route path="*"  element={<PublicRoute><Login /></PublicRoute>} />
-    </Routes>
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </Suspense>
   )
 }
 
-// ── Root export — wraps everything in AuthProvider ────────────────────────────
 export default function App() {
   return (
-    <AuthProvider>
-      <AppRoutes />
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <ToastProvider>
+          <AppRoutes />
+        </ToastProvider>
+      </AuthProvider>
+    </ThemeProvider>
   )
 }

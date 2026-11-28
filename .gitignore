@@ -150,4 +150,6 @@ FIREBASE_SERVICE_ACCOUNT_JSON.txt
 # Uploads (user-generated content)
 # -------------------------
 backend/uploads/
+backend/feedback_store/
+feedback_export/
 uploads/
