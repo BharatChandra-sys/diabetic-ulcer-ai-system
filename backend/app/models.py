@@ -46,8 +46,13 @@ class PredictionLog(Base):
     severity = Column(String, default="None")
     explanation_text = Column(String, nullable=True)
     image_url = Column(String)
+    # Compressed copies kept in the database so they survive restarts/redeploys
+    # (uploaded files live on the server's temporary disk).
+    photo_data = Column(Text, nullable=True)      # JPEG data URL of the photo
+    heatmap_data = Column(Text, nullable=True)    # JPEG data URL of the Grad-CAM overlay
+    details = Column(Text, nullable=True)         # JSON: recommendations, risk breakdown, model version
     created_at = Column(DateTime, default=datetime.utcnow)
-    
+
     user = relationship("User", back_populates="prediction_logs")
     patient = relationship("Patient", back_populates="prediction_logs")
 

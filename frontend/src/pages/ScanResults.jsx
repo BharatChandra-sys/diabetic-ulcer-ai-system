@@ -14,7 +14,8 @@ import Viewfinder from '../components/Viewfinder'
 import ScanFeedback from '../components/ScanFeedback'
 
 function ImageViewer({ photo, heatmap }) {
-  const [view, setView] = useState('photo')
+  // Show the AI heatmap first when there is one; the original photo is one tap away.
+  const [view, setView] = useState(heatmap ? 'heatmap' : 'photo')
   const [broken, setBroken] = useState({})
   const src = view === 'heatmap' ? heatmap : photo
 
@@ -48,7 +49,7 @@ function ImageViewer({ photo, heatmap }) {
           label="Image view"
           value={view}
           onChange={setView}
-          options={[{ value: 'photo', label: 'Photo' }, { value: 'heatmap', label: 'AI heatmap' }]}
+          options={[{ value: 'heatmap', label: 'AI heatmap' }, { value: 'photo', label: 'Photo' }]}
         />
         <p className="hidden text-[13px] text-ink-3 sm:block">
           {view === 'heatmap' ? 'Warmer = where the AI looked' : 'See where the AI looked'}

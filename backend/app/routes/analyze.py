@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException
+from app.utils.image_data import photo_url_for
 from sqlalchemy.orm import Session
 from typing import Optional
 from app.database import get_db
@@ -129,8 +130,10 @@ async def analyze_foot_scan(
     # Save to history if user is logged in and requested
     if user and save_to_history:
         try:
+            import json
             from app.models import PredictionLog
-            
+            from app.utils.image_data import to_jpeg_data_url
+
             prediction_log = PredictionLog(
                 user_id=user.id,
                 prediction=analysis_result["prediction"],
@@ -139,7 +142,15 @@ async def analyze_foot_scan(
                 risk_score=analysis_result["risk_score"],
                 severity=analysis_result["severity"],
                 image_url=image_url,
-                explanation_text=analysis_result["explanation_text"]
+                explanation_text=analysis_result["explanation_text"],
+                # Kept in the DB so the result looks the same when reopened later
+                photo_data=to_jpeg_data_url(file_path, max_side=640, quality=72),
+                heatmap_data=to_jpeg_data_url(analysis_result.get("heatmap_url"), max_side=640, quality=72),
+                details=json.dumps({
+                    "recommendations": analysis_result.get("recommendations") or [],
+                    "risk_breakdown": analysis_result.get("risk_breakdown"),
+                    "model_version": analysis_result.get("model_version"),
+                }),
             )
             
             db.add(prediction_log)
@@ -187,20 +198,29 @@ async def get_prediction_result(
         
         if prediction:
             logger.info(f"Retrieved prediction {prediction_id} from database")
+            import json
+            try:
+                details = json.loads(prediction.details) if prediction.details else {}
+            except ValueError:
+                details = {}
             return {
                 "id": str(prediction.id),
+                "history_id": prediction.id,
                 "prediction": prediction.prediction,
                 "confidence": prediction.confidence,
                 "risk_level": prediction.risk_level,
                 "risk_score": prediction.risk_score,
                 "severity": prediction.severity,
-                "image_url": prediction.image_url,
+                "image_url": photo_url_for(prediction),
+                "heatmap_url": prediction.heatmap_data,
                 "explanation_text": prediction.explanation_text,
                 "analyzed_at": prediction.created_at.isoformat() if prediction.created_at else None,
                 "saved_to_history": True,
-                "recommendations": [],  # Not stored in DB, return empty
-                "shap_importance": {},  # Not stored in DB
-                "lime_importance": {}   # Not stored in DB
+                "recommendations": details.get("recommendations") or [],
+                "risk_breakdown": details.get("risk_breakdown"),
+                "model_version": details.get("model_version"),
+                "shap_importance": {},
+                "lime_importance": {}
             }
     
     # Not found
