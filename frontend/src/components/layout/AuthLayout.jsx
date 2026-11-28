@@ -88,6 +88,11 @@ export default function AuthLayout({ title, subtitle, children, footer, back }) 
             {subtitle && <p className="mt-2 text-sm leading-relaxed text-ink-2">{subtitle}</p>}
             <div className="mt-7 sm:mt-8">{children}</div>
             {footer && <div className="mt-7 text-center text-sm text-ink-2 sm:mt-8">{footer}</div>}
+            <p className="mt-8 flex justify-center gap-4 text-xs text-ink-3">
+              <Link to="/privacy" className="hover:text-ink">Privacy</Link>
+              <Link to="/terms" className="hover:text-ink">Terms</Link>
+              <Link to="/contact" className="hover:text-ink">Contact</Link>
+            </p>
           </div>
         </div>
       </main>

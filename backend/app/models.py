@@ -108,3 +108,17 @@ class ScanFeedback(Base):
     notes = Column(Text, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class ContactMessage(Base):
+    """Messages sent from the public contact form."""
+    __tablename__ = "contact_messages"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(120))
+    email = Column(String(254), index=True)
+    topic = Column(String(40), default="general")
+    message = Column(Text)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    status = Column(String(20), default="new")   # new | read | resolved
+    created_at = Column(DateTime, default=datetime.utcnow)

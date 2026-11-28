@@ -22,7 +22,7 @@ from app.routes import (
     health, upload, reports, patients,
     statistics, health_metrics, diagnostics,
 )
-from app.routes import predictions_history, chat, secure_auth, feedback
+from app.routes import predictions_history, chat, secure_auth, feedback, contact
 
 # Try to import ML-dependent routes (requires torch, numpy, etc.)
 ML_ROUTES_AVAILABLE = False
@@ -142,6 +142,7 @@ app.include_router(diagnostics.router)
 app.include_router(predictions_history.router)
 app.include_router(chat.router)
 app.include_router(feedback.router)
+app.include_router(contact.router)
 
 # Include ML routes only if dependencies are available
 if ML_ROUTES_AVAILABLE:

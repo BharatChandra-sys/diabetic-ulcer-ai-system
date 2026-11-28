@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
 import { useToast } from '../contexts/ToastContext'
@@ -117,6 +117,26 @@ export default function Settings() {
                 text="Signing out also clears health details saved on this device."
                 action={<Button size="sm" variant="danger" loading={busy === 'logout'} onClick={signOut}>Sign out</Button>}
               />
+            </div>
+          </Card>
+
+          <Card className="p-4 sm:p-6">
+            <CardHeader title="Help & legal" />
+            <div className="divide-y divide-line">
+              {[
+                ['/contact', 'mail', 'Contact us', 'Questions, feedback or delete my data'],
+                ['/privacy', 'shield', 'Privacy policy', 'What we collect and how we use it'],
+                ['/terms', 'gavel', 'Terms of use', 'Using UlcerTrace safely'],
+              ].map(([to, icon, title, text]) => (
+                <Link key={to} to={to} className="flex items-center gap-3 py-3.5 first:pt-0 last:pb-0">
+                  <Icon name={icon} className="text-[22px] text-ink-3" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium text-ink">{title}</span>
+                    <span className="block truncate text-[13px] text-ink-2">{text}</span>
+                  </span>
+                  <Icon name="chevron_right" className="text-[20px] text-ink-3" />
+                </Link>
+              ))}
             </div>
           </Card>
         </div>

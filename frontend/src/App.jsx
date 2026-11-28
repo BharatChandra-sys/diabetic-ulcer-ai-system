@@ -16,6 +16,10 @@ const HealthCheck = lazy(() => import('./pages/HealthCheck'))
 const Assistant = lazy(() => import('./pages/Assistant'))
 const Settings = lazy(() => import('./pages/Settings'))
 const NotFound = lazy(() => import('./pages/NotFound'))
+const Landing = lazy(() => import('./pages/Landing'))
+const Privacy = lazy(() => import('./pages/Privacy'))
+const Terms = lazy(() => import('./pages/Terms'))
+const Contact = lazy(() => import('./pages/Contact'))
 
 function Splash() {
   return (
@@ -35,6 +39,14 @@ function RequireAuth({ children }) {
   if (loading) return <Splash />
   if (!user) return <Navigate to="/login" state={{ from: location }} replace />
   return children
+}
+
+// Home: visitors see the landing page; signed-in users go straight to their dashboard.
+function Home() {
+  const { user, loading } = useAuth()
+  if (loading) return <Splash />
+  if (user) return <Navigate to="/dashboard" replace />
+  return <Landing />
 }
 
 function GuestOnly({ children }) {
@@ -63,6 +75,9 @@ const TITLES = {
   '/health-check': 'Health check',
   '/assistant': 'Care assistant',
   '/settings': 'Settings',
+  '/privacy': 'Privacy policy',
+  '/terms': 'Terms of use',
+  '/contact': 'Contact',
 }
 
 function useDocumentTitle() {
@@ -82,7 +97,10 @@ function AppRoutes() {
   return (
     <Suspense fallback={<Splash />}>
       <Routes>
-        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/" element={<Home />} />
+        <Route path="/privacy" element={<Privacy />} />
+        <Route path="/terms" element={<Terms />} />
+        <Route path="/contact" element={<Contact />} />
         <Route path="/login" element={guest(<Login />)} />
         <Route path="/signup" element={guest(<Signup />)} />
         <Route path="/forgot-password" element={guest(<ForgotPassword />)} />
