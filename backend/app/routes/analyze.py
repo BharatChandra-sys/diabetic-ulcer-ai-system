@@ -114,6 +114,8 @@ async def analyze_foot_scan(
         "segmentation_mask": result.get("segmentation_mask"),
         "shap_importance": result.get("shap_importance", {}),
         "lime_importance": result.get("lime_importance", {}),
+        "risk_breakdown": result.get("risk_breakdown"),
+        "model_version": result.get("model_version"),
         "recommendations": result["recommendations"],
         "explanation_text": result["explanation_text"],
         "lime_explanation": result.get("lime_explanation", ""),

@@ -44,11 +44,13 @@ function detail(id) {
   return {
     ...s,
     analyzed_at: s.created_at,
-    affected_area: s.prediction === 'ulcer' ? 5 + s.confidence * 20 : 0,
+    affected_area: null,
     heatmap_url: null,
-    explanation_text: `The model detected a diabetic foot ulcer with ${(s.confidence * 100).toFixed(1)}% confidence. Overall risk assessment: ${s.risk_level} (${s.risk_score}%). Key clinical risk factors: long diabetes duration (12 years).`,
+    explanation_text: s.prediction === 'normal'
+      ? `No ulcer or wound was found in this photo (${Math.round((1 - s.confidence) * 100)}% model confidence). Risk score ${s.risk_score}/100 (${s.risk_level}).`
+      : `The photo shows signs of a diabetic foot ulcer (${Math.round(s.confidence * 100)}% model confidence). Risk score ${s.risk_score}/100 (${s.risk_level}). Biggest contributors: photo analysis (+${Math.round(s.confidence * 40)}), years with diabetes (+10), bmi (+7).`,
     recommendations: RECS[s.risk_level] || RECS.Low,
-    shap_importance: { 'Diabetes Duration': 0.34, BMI: 0.27, Age: 0.24, 'Infection Signs': 0.15 },
+    risk_breakdown: { 'Photo analysis': Math.round(s.confidence * 400) / 10, Age: 5, BMI: 7, 'Years with diabetes': 10, 'Infection signs': 0 },
     saved_to_history: true,
     history_id: s.id,
   }

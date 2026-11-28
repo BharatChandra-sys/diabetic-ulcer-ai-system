@@ -51,3 +51,6 @@ psutil==5.9.6
 
 # PDF reports (/reports/export-pdf)
 reportlab==4.2.5
+
+# UlcerTrace v2 model backbone (app/ml/ulcertrace_v2.py)
+timm>=1.0.9,<2

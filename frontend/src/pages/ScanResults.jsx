@@ -2,7 +2,7 @@
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { getScan, mediaUrl, downloadScanReport, errorMessage } from '../services/api'
 import { formatDateTime, toPercent } from '../lib/format'
-import { riskInfo, riskKey, TONE } from '../lib/risk'
+import { riskKey, TONE, scanInfo } from '../lib/risk'
 import { useToast } from '../contexts/ToastContext'
 import AppShell from '../components/layout/AppShell'
 import Button from '../components/ui/Button'
@@ -114,14 +114,14 @@ export default function ScanResults() {
     )
   }
 
-  const info = riskInfo(scan.risk_level)
+  const info = scanInfo(scan)
   const tone = TONE[info.tone]
   const conf = toPercent(scan.confidence)
-  const area = Number(scan.affected_area)
   const photo = mediaUrl(scan.image_url) || location.state?.preview || null
   const heatmap = mediaUrl(scan.heatmap_url || scan.gradcam_overlay)
-  const factors = Object.entries(scan.shap_importance || {}).sort(([, a], [, b]) => Math.abs(b) - Math.abs(a))
-  const maxFactor = Math.max(...factors.map(([, v]) => Math.abs(v)), 0.0001)
+  // The real composition of the risk score, in points (older results don't have it).
+  const breakdown = Object.entries(scan.risk_breakdown || {}).filter(([, v]) => v > 0).sort(([, a], [, b]) => b - a)
+  const maxPoints = Math.max(...breakdown.map(([, v]) => v), 1)
   const recs = scan.recommendations || []
   const reportId = scan.history_id ?? (/^\d+$/.test(String(scan.id)) ? scan.id : null)
   const urgent = ['high', 'critical'].includes(riskKey(scan.risk_level))
@@ -183,9 +183,8 @@ export default function ScanResults() {
           )}
 
           <div className="mt-6 flex divide-x divide-line border-y border-line py-3">
-            <Figure label="Confidence" value={conf != null ? `${conf}%` : null} />
+            <Figure label="Model confidence" value={conf != null ? `${conf}%` : null} />
             <Figure label="Severity" value={scan.severity && scan.severity !== 'None' ? scan.severity : 'None'} />
-            <Figure label="Area" value={Number.isFinite(area) ? `${area.toFixed(0)}%` : null} />
           </div>
 
           {recs.length > 0 && (
@@ -202,7 +201,7 @@ export default function ScanResults() {
             </div>
           )}
 
-          {(scan.explanation_text || factors.length > 0) && (
+          {(scan.explanation_text || breakdown.length > 0) && (
             <div className="mt-5">
               <button
                 type="button"
@@ -216,17 +215,25 @@ export default function ScanResults() {
               {showWhy && (
                 <div className="space-y-4 pb-2 animate-fade-in">
                   {scan.explanation_text && <p className="text-sm leading-relaxed text-ink-2">{scan.explanation_text}</p>}
-                  {factors.map(([name, v]) => (
-                    <div key={name}>
-                      <div className="mb-1 flex justify-between text-[13px]">
-                        <span className="text-ink">{name}</span>
-                        <span className="tabular-nums text-ink-3">{Math.round(Math.abs(v) * 100)}%</span>
-                      </div>
-                      <div className="h-1.5 overflow-hidden rounded-full bg-surface-2">
-                        <div className="h-full rounded-full bg-brand" style={{ width: `${(Math.abs(v) / maxFactor) * 100}%` }} />
-                      </div>
+                  {breakdown.length > 0 && (
+                    <div className="space-y-3">
+                      <p className="text-[13px] font-medium text-ink">What your risk score is made of</p>
+                      {breakdown.map(([name, v]) => (
+                        <div key={name}>
+                          <div className="mb-1 flex justify-between text-[13px]">
+                            <span className="text-ink">{name}</span>
+                            <span className="tabular-nums text-ink-3">+{v} pts</span>
+                          </div>
+                          <div className="h-1.5 overflow-hidden rounded-full bg-surface-2">
+                            <div className="h-full rounded-full bg-brand" style={{ width: `${(v / maxPoints) * 100}%` }} />
+                          </div>
+                        </div>
+                      ))}
+                      {String(scan.prediction).toLowerCase() === 'normal' && (
+                        <p className="text-xs leading-relaxed text-ink-3">No wound was found, so this scan's result is capped at Low.</p>
+                      )}
                     </div>
-                  ))}
+                  )}
                 </div>
               )}
             </div>

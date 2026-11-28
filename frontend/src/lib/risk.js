@@ -42,6 +42,16 @@ export function riskInfo(level) {
   return RISK[riskKey(level)]
 }
 
+/**
+ * Info for a scan: a Low scan where the model found no ulcer/wound reads
+ * "No ulcer detected" rather than "Only minor findings".
+ */
+export function scanInfo(scan) {
+  const key = riskKey(scan?.risk_level)
+  if (String(scan?.prediction).toLowerCase() === 'normal' && (key === 'low' || key === 'none')) return RISK.none
+  return RISK[key]
+}
+
 // Full class strings so Tailwind can see them.
 export const TONE = {
   ok:      { badge: 'bg-brand-soft text-brand-ink',   dot: 'bg-brand',  text: 'text-brand',  panel: 'bg-brand-soft/60 border-brand/25',  hex: 'rgb(var(--brand))' },
