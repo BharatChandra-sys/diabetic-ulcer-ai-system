@@ -20,7 +20,7 @@ ENV PATH="/opt/venv/bin:$PATH"
 
 COPY backend/requirements.txt .
 RUN pip install --upgrade pip setuptools wheel && \
-    pip install --no-cache-dir -r requirements.txt
+    pip install --no-cache-dir --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt
 
 
 # ─── Stage 2: production image ────────────────────────────────────────────────
@@ -60,7 +60,9 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
   CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:${PORT}/health')" || exit 1
 
-CMD uvicorn backend.app.main:app \
+# The code imports "app.*", so run from backend/ via --app-dir
+CMD uvicorn app.main:app \
+    --app-dir backend \
     --host 0.0.0.0 \
     --port $PORT \
     --workers 1 \
