@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { relativeDay, parseDate, toPercent } from '../lib/format'
-import { riskInfo, toneFor } from '../lib/risk'
+import { toneFor, scanInfo } from '../lib/risk'
 import { ScanThumb } from './ScanListItem'
 import Icon from './ui/Icon'
 
@@ -9,7 +9,7 @@ export default function ScanTimeline({ scans }) {
   return (
     <ol className="relative">
       {scans.map((s, i) => {
-        const info = riskInfo(s.risk_level)
+        const info = scanInfo(s)
         const tone = toneFor(s.risk_level)
         const date = s.created_at || s.analyzed_at
         const conf = toPercent(s.confidence)

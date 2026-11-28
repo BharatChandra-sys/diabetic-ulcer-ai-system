@@ -36,10 +36,10 @@ export default function Signup() {
       localStorage.setItem('patient_profile', JSON.stringify({
         full_name: form.fullName,
         email: form.email,
-        age: form.age ? parseInt(form.age) : 35,
-        bmi: form.bmi ? parseFloat(form.bmi) : 25,
-        blood_sugar: form.bloodSugar ? parseInt(form.bloodSugar) : 120,
-        diabetes_duration: form.diabetesDuration ? parseInt(form.diabetesDuration) : 0,
+        age: form.age ? parseInt(form.age) : '',
+        bmi: form.bmi ? parseFloat(form.bmi) : '',
+        blood_sugar: form.bloodSugar ? parseInt(form.bloodSugar) : '',
+        diabetes_duration: form.diabetesDuration !== '' ? parseInt(form.diabetesDuration) : '',
       }))
       navigate('/dashboard', { replace: true })
     } catch (err) {

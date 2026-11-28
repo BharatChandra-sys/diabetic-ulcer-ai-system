@@ -4,7 +4,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { getHistory, mediaUrl, errorMessage } from '../services/api'
 import { firstName } from '../lib/user'
 import { greeting, daysSince, relativeDay } from '../lib/format'
-import { riskInfo, riskKey, TONE } from '../lib/risk'
+import { riskKey, TONE, scanInfo } from '../lib/risk'
 import AppShell from '../components/layout/AppShell'
 import Button from '../components/ui/Button'
 import Alert from '../components/ui/Alert'
@@ -47,7 +47,7 @@ function StatusPanel({ latest, total, flagged }) {
     )
   }
 
-  const info = riskInfo(latest.risk_level)
+  const info = scanInfo(latest)
   const tone = TONE[info.tone]
   const since = daysSince(latest.created_at)
   const photo = mediaUrl(latest.image_url)

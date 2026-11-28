@@ -46,14 +46,19 @@ class HealthMetricsCalculator:
         Categorize blood sugar level and return category with weight
         Returns: (category, risk_weight)
         """
-        if blood_sugar < 100:
+        # Fasting values (mg/dL) for people with diabetes. Below 70 is low (hypoglycaemia);
+        # 70-130 is the usual target range. (Previously anything under 100 was labelled
+        # "Low" and scored as riskier than "Normal".)
+        if blood_sugar < 70:
             return "Low", 20.0
-        elif blood_sugar < 126:
-            return "Normal", 5.0
-        elif blood_sugar < 200:
+        elif blood_sugar <= 130:
+            return "In target", 5.0
+        elif blood_sugar <= 180:
+            return "Above target", 25.0
+        elif blood_sugar <= 250:
             return "High", 35.0
         else:
-            return "Critical", 50.0
+            return "Very high", 50.0
 
     @staticmethod
     def calculate_age_risk(age: int) -> tuple[str, float]:
@@ -92,12 +97,14 @@ class HealthMetricsCalculator:
             else:
                 diabetes_risk = 30.0
 
-        # Weight the factors: age (20%), bmi (25%), blood_sugar (40%), diabetes (15%)
+        # Weight the factors: age (20%), bmi (25%), blood_sugar (40%), diabetes (15%).
+        # Each factor is scaled by its own maximum so the total can reach 100; before,
+        # the maximum possible score was ~42, so "High Risk" (60+) could never happen.
         weighted_risk = (
-            (age_risk * 0.20)
-            + (bmi_risk * 0.25)
-            + (sugar_risk * 0.40)
-            + (diabetes_risk * 0.15)
+            (age_risk / 40.0) * 20
+            + (bmi_risk / 40.0) * 25
+            + (sugar_risk / 50.0) * 40
+            + (diabetes_risk / 30.0) * 15
         )
 
         # Normalize to 0-100 scale
@@ -135,16 +142,25 @@ class HealthMetricsCalculator:
 
         # Blood sugar recommendations
         sugar_cat, _ = HealthMetricsCalculator.calculate_blood_sugar_category(blood_sugar)
-        if sugar_cat == "High":
+        if sugar_cat == "Low":
             recommendations.append(
-                "Monitor blood glucose regularly (3+ times daily) and adjust medications if needed"
+                "Your blood sugar is low: have fast-acting sugar now, recheck in 15 minutes, "
+                "and tell your doctor if this keeps happening"
             )
-        elif sugar_cat == "Critical":
+        elif sugar_cat == "Above target":
             recommendations.append(
-                "Seek immediate medical attention - blood sugar level is dangerously high"
+                "Your blood sugar is above the usual target range: talk to your care team about adjusting your plan"
+            )
+        elif sugar_cat == "High":
+            recommendations.append(
+                "Your blood sugar is high: check it more often and contact your care team about your treatment"
+            )
+        elif sugar_cat == "Very high":
+            recommendations.append(
+                "Your blood sugar is very high: contact your doctor today, or seek urgent care if you feel unwell"
             )
         else:
-            recommendations.append("Continue regular blood glucose monitoring")
+            recommendations.append("Your blood sugar is in the target range: keep up your regular monitoring")
 
         # Age-specific recommendations
         if age > 60:

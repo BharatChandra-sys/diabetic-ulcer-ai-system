@@ -50,7 +50,7 @@ class PredictionResponse(BaseModel):
     risk_score: float
     risk_level: str
     severity: str
-    affected_area: float
+    affected_area: Optional[float] = None   # not measured by the model
     explanation_text: str
     lime_explanation: str = ""
     recommendations: List[str]

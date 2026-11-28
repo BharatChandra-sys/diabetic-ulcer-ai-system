@@ -40,7 +40,7 @@ UlcerTrace is a mobile-first web app that makes regular foot checks quick and un
 | | |
 |---|---|
 | 📷 **Foot scan** | Camera capture or drag-and-drop upload, photo tips, automatic resizing of large phone photos, live progress while the model runs |
-| 🧠 **Explainable results** | Risk level and score, model confidence, severity, Grad-CAM heatmap toggle, a plain-language explanation, factor weights and recommended next steps |
+| 🧠 **Explainable results** | Risk level and score, model confidence, severity, Grad-CAM heatmap toggle, a plain-language explanation, a point-by-point breakdown of the risk score, and next steps |
 | 📈 **Dashboard & history** | Latest status, scan stats, an interactive risk-over-time chart, filter by risk level, history grouped by month |
 | ❤️ **Health check** | Risk estimate from age, BMI, blood sugar and diabetes duration, with a built-in BMI calculator |
 | 💬 **Care assistant** | Foot-care Q&A with suggested follow-ups; opens pre-filled from a scan result |
@@ -159,12 +159,14 @@ Full reference: [API_DOCUMENTATION.md](API_DOCUMENTATION.md) or `/docs` on a run
 
 ## Models & explainability
 
-- **Classifier:** CNN that labels a foot photo as ulcer / normal, served from the Hugging Face Space in [`huggingface-ml-service/`](huggingface-ml-service/) or locally from [`backend/app/ml/`](backend/app/ml/). Weights live in [`model_weights/`](model_weights/).
-- **Grad-CAM:** heatmap of the image regions that drove the prediction, overlaid on the original photo.
-- **Risk score:** combines model confidence with clinical factors (age, BMI, diabetes duration, infection signs) and estimated affected area into a 0–100 score.
+- **Classifier:** a CNN that labels a foot photo as ulcer / normal, run inside the backend ([`backend/app/ml/`](backend/app/ml/), weights in `backend/models/`). A 3-class model (healthy / diabetic ulcer / other wound, [`backend/app/ml/ulcertrace_v2.py`](backend/app/ml/ulcertrace_v2.py)) is used automatically when `backend/models/ulcertrace_v2.pt` is present.
+- **Grad-CAM:** heatmap of the image regions that influenced the prediction most, overlaid on the photo. It shows where the model looked; it does not measure wound size or depth.
+- **Risk score (0–100):** a transparent sum of points ([`backend/app/services/risk.py`](backend/app/services/risk.py)): photo analysis 0–40 (model probability of an ulcer or wound), age 0–10, BMI 0–10, years with diabetes 0–15, infection signs 0–15. When the photo shows no wound, the scan result is capped at Low. The app shows each user exactly what their score is made of.
 - **Explanation:** every result includes a plain-language summary, for example:
 
-> *"The model detected a diabetic foot ulcer with 100.0% confidence. Overall risk assessment: Very High. Key clinical risk factors: advanced age (68 years), high BMI (32.4), long diabetes duration (14 years)."*
+> *"The photo shows signs of a diabetic foot ulcer (97% model confidence). Risk score 72/100 (Very High). Biggest contributors: photo analysis (+39), years with diabetes (+15), infection signs (+10)."*
+
+The app does not report an "affected area" percentage: the models don't measure it.
 
 **Smoke test.** `python scripts/real_image_test.py` runs five ulcer images from `datasets/` through the live API; all five were classified as ulcer with Grad-CAM generated. Five positive images can show the pipeline works end to end, but they say nothing about accuracy. Use a held-out test set with both classes for that (see [`mlops/`](mlops/)).
 
@@ -189,7 +191,7 @@ diabetic-ulcer-ai-system/
 │   ├── routes/                  analyze, predictions_history, health_metrics, chat, reports…
 │   ├── auth/                    Firebase token verification
 │   ├── services/                Local + remote inference, PDF, reports
-│   ├── ml/  explainability/     Models, Grad-CAM, SHAP/LIME
+│   ├── ml/  explainability/     Models, Grad-CAM
 │   └── main.py
 │
 ├── huggingface-ml-service/      Remote inference service (Hugging Face Spaces)

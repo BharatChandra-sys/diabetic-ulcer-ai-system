@@ -228,7 +228,7 @@ export default function NewScan() {
 
           <p className="flex items-start gap-2 text-[13px] leading-relaxed text-ink-3">
             <Icon name="lock" className="mt-px text-[16px]" />
-            Photos are saved privately to your account and never shared unless you choose to.
+            Photos are saved to your account. They are only used to improve the AI if you allow it on the result page.
           </p>
           <Disclaimer />
         </aside>

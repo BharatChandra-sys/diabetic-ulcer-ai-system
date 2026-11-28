@@ -133,7 +133,7 @@ export default function ScanFeedback({ historyId }) {
           className="mt-0.5 h-4 w-4 shrink-0 rounded accent-[rgb(var(--brand))]"
         />
         <span>
-          Allow UlcerTrace to use this photo to improve the AI. It’s stored privately, never shared, and you can turn this off at any time.
+          Allow UlcerTrace to use this photo, without your name or details, to train and improve its AI. You can turn this off at any time and it won’t be used for future training.
         </span>
       </label>
 
