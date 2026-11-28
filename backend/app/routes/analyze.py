@@ -23,6 +23,9 @@ else:
 
 router = APIRouter(prefix="/predictions", tags=["predictions"])
 
+# Same folder main.py serves at /uploads, regardless of the working directory.
+UPLOAD_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "uploads")
+
 # In-memory storage for demo results (replace with database in production)
 _scan_results_cache = {}
 
@@ -45,7 +48,7 @@ async def analyze_foot_scan(
     """
     
     # Save uploaded file
-    upload_dir = "backend/uploads"
+    upload_dir = UPLOAD_DIR
     os.makedirs(upload_dir, exist_ok=True)
     
     file_extension = os.path.splitext(image.filename)[1]
@@ -93,7 +96,8 @@ async def analyze_foot_scan(
     
     # Create result ID and format response
     result_id = str(uuid.uuid4())
-    image_url = f"http://localhost:8000/uploads/{unique_filename}"
+    # Relative URL: the frontend prefixes its API base, so this works on any host.
+    image_url = f"/uploads/{unique_filename}"
     
     analysis_result = {
         "id": result_id,

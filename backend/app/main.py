@@ -22,7 +22,7 @@ from app.routes import (
     health, upload, reports, patients,
     statistics, health_metrics, diagnostics,
 )
-from app.routes import predictions_history, chat, secure_auth
+from app.routes import predictions_history, chat, secure_auth, feedback
 
 # Try to import ML-dependent routes (requires torch, numpy, etc.)
 ML_ROUTES_AVAILABLE = False
@@ -71,7 +71,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="MedVision AI — Diabetic Ulcer Detection API",
+    title="UlcerTrace — Diabetic Foot Ulcer API",
     version="2.0.0",
     description="AI-powered diabetic foot ulcer detection with explainability",
     lifespan=lifespan,
@@ -141,6 +141,7 @@ app.include_router(health_metrics.router)
 app.include_router(diagnostics.router)
 app.include_router(predictions_history.router)
 app.include_router(chat.router)
+app.include_router(feedback.router)
 
 # Include ML routes only if dependencies are available
 if ML_ROUTES_AVAILABLE:
@@ -155,7 +156,7 @@ else:
 @app.get("/", tags=["root"])
 def root():
     return {
-        "service": "MedVision AI",
+        "service": "UlcerTrace",
         "version": "2.0.0",
         "status": "running",
         "docs": "/docs",

@@ -29,7 +29,11 @@ def _init_firebase():
         from firebase_admin import credentials, auth as fb_auth  # noqa: F401
         if not firebase_admin._apps:
             import os, json
-            sa_path = os.getenv("FIREBASE_SERVICE_ACCOUNT_PATH", "")
+            from app.config import settings, BASE_DIR
+            # Real env vars win (Render/Cloud Run); otherwise use the settings loaded from the root .env.
+            sa_path = os.getenv("FIREBASE_SERVICE_ACCOUNT_PATH") or settings.firebase_service_account_path or ""
+            if sa_path and not os.path.isabs(sa_path) and not os.path.exists(sa_path):
+                sa_path = os.path.join(BASE_DIR, sa_path)      # relative paths are relative to the repo root
             sa_json = os.getenv("FIREBASE_SERVICE_ACCOUNT_JSON", "")
             project_id = os.getenv("FIREBASE_PROJECT_ID", "")
 
