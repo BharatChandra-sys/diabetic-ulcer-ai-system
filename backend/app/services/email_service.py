@@ -52,7 +52,7 @@ def send_password_reset_email(to_email: str, reset_link: str) -> bool:
     """
     Send a branded password reset email with the Firebase oobCode link.
     """
-    subject = "Reset your MedVision AI password"
+    subject = "Reset your UlcerTrace password"
 
     html_body = f"""
 <!DOCTYPE html>
@@ -71,7 +71,7 @@ def send_password_reset_email(to_email: str, reset_link: str) -> bool:
           <tr>
             <td style="background:#0f766e;padding:32px 40px;text-align:center;">
               <h1 style="margin:0;color:#ffffff;font-size:22px;font-weight:700;letter-spacing:-0.5px;">
-                MedVision AI
+                UlcerTrace
               </h1>
               <p style="margin:6px 0 0;color:rgba(255,255,255,0.8);font-size:13px;">
                 Diabetic Foot Ulcer Detection
@@ -86,7 +86,7 @@ def send_password_reset_email(to_email: str, reset_link: str) -> bool:
                 Reset your password
               </h2>
               <p style="margin:0 0 24px;color:#6b7280;font-size:15px;line-height:1.6;">
-                We received a request to reset the password for your MedVision AI account
+                We received a request to reset the password for your UlcerTrace account
                 associated with <strong>{to_email}</strong>.
               </p>
               <p style="margin:0 0 32px;color:#6b7280;font-size:15px;line-height:1.6;">
@@ -130,7 +130,7 @@ def send_password_reset_email(to_email: str, reset_link: str) -> bool:
                 If you didn't request a password reset, you can safely ignore this email.
               </p>
               <p style="margin:0;color:#9ca3af;font-size:12px;">
-                © 2026 MedVision AI · All rights reserved
+                © 2026 UlcerTrace · All rights reserved
               </p>
             </td>
           </tr>
@@ -144,7 +144,7 @@ def send_password_reset_email(to_email: str, reset_link: str) -> bool:
 """
 
     text_body = f"""
-Reset your MedVision AI password
+Reset your UlcerTrace password
 
 We received a request to reset your password for {to_email}.
 
@@ -153,7 +153,7 @@ Click the link below to reset it (expires in 1 hour):
 
 If you didn't request this, ignore this email.
 
-— MedVision AI Team
+— UlcerTrace Team
 """
 
     return send_email(to_email, subject, html_body, text_body)
@@ -161,7 +161,7 @@ If you didn't request this, ignore this email.
 
 def send_otp_email(to_email: str, otp: str) -> bool:
     """Send a branded OTP email for password reset."""
-    subject = f"{otp} is your MedVision AI reset code"
+    subject = f"{otp} is your UlcerTrace reset code"
 
     html_body = f"""
 <!DOCTYPE html>
@@ -174,7 +174,7 @@ def send_otp_email(to_email: str, otp: str) -> bool:
 
         <!-- Header -->
         <tr><td style="background:#0f766e;padding:28px 40px;text-align:center;">
-          <h1 style="margin:0;color:#fff;font-size:20px;font-weight:700;">MedVision AI</h1>
+          <h1 style="margin:0;color:#fff;font-size:20px;font-weight:700;">UlcerTrace</h1>
           <p style="margin:4px 0 0;color:rgba(255,255,255,0.8);font-size:12px;">Diabetic Foot Ulcer Detection</p>
         </td></tr>
 
@@ -194,7 +194,7 @@ def send_otp_email(to_email: str, otp: str) -> bool:
 
         <!-- Footer -->
         <tr><td style="padding:20px 40px;border-top:1px solid #e5e7eb;text-align:center;">
-          <p style="margin:0;color:#9ca3af;font-size:11px;">© 2026 MedVision AI · All rights reserved</p>
+          <p style="margin:0;color:#9ca3af;font-size:11px;">© 2026 UlcerTrace · All rights reserved</p>
         </td></tr>
 
       </table>
@@ -205,7 +205,7 @@ def send_otp_email(to_email: str, otp: str) -> bool:
 """
 
     text_body = f"""
-Your MedVision AI password reset code: {otp}
+Your UlcerTrace password reset code: {otp}
 
 Enter this code in the app to reset your password.
 It expires in 10 minutes.

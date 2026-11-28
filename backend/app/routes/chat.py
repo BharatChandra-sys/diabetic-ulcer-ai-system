@@ -69,7 +69,7 @@ def send_chat_message(
     # About the AI system
     if any(word in message_lower for word in ["how does this work", "what is this", "about", "ai"]):
         return ChatMessageResponse(
-            response="MedVision AI uses advanced computer vision and machine learning to help detect and assess diabetic foot ulcers from images. Our system:\n\n• Analyzes foot images for signs of ulcers\n• Provides risk assessments\n• Offers explainable AI results\n• Tracks progression over time\n\nThis tool is designed to support healthcare professionals and assist in early detection, but it should never replace professional medical diagnosis and treatment.",
+            response="UlcerTrace uses advanced computer vision and machine learning to help detect and assess diabetic foot ulcers from images. Our system:\n\n• Analyzes foot images for signs of ulcers\n• Provides risk assessments\n• Offers explainable AI results\n• Tracks progression over time\n\nThis tool is designed to support healthcare professionals and assist in early detection, but it should never replace professional medical diagnosis and treatment.",
             suggestions=[
                 "Upload a scan",
                 "View my history",
@@ -90,7 +90,7 @@ def send_chat_message(
     
     # Default response
     return ChatMessageResponse(
-        response="I'm your MedVision AI assistant, here to provide information about diabetic foot care and ulcer detection. I can help with:\n\n• Understanding diabetic foot ulcers\n• Prevention and care tips\n• Interpreting AI scan results\n• When to seek medical help\n\nWhat would you like to know?",
+        response="I'm your UlcerTrace assistant, here to provide information about diabetic foot care and ulcer detection. I can help with:\n\n• Understanding diabetic foot ulcers\n• Prevention and care tips\n• Interpreting AI scan results\n• When to seek medical help\n\nWhat would you like to know?",
         suggestions=[
             "Foot care basics",
             "About diabetic ulcers",

@@ -127,25 +127,61 @@ def verify_id_token(id_token: str) -> Optional[dict]:
 
 def verify_google_id_token(id_token: str) -> Optional[dict]:
     """
-    Verify a Google ID token obtained from Google Sign-In (GSI).
-    Uses Firebase Admin SDK to verify the token.
-    Returns user info dict or None on failure.
+    Verify a Firebase ID token obtained from Firebase Google Sign-In popup.
+    Uses Firebase REST API (identitytoolkit) - no Firebase Admin SDK needed.
     """
-    if not _init_firebase_admin():
-        # Fallback: verify via Firebase REST API
-        return verify_id_token(id_token)
-    
+    # Strategy 1: Firebase Admin SDK (if configured)
+    if _init_firebase_admin():
+        try:
+            from firebase_admin import auth as firebase_auth
+            decoded = firebase_auth.verify_id_token(id_token)
+            return {
+                "uid":            decoded.get("uid"),
+                "email":          decoded.get("email"),
+                "email_verified": decoded.get("email_verified", True),
+                "display_name":   decoded.get("name", ""),
+                "photo_url":      decoded.get("picture", ""),
+                "provider":       "google",
+            }
+        except Exception as e:
+            logger.warning(f"Firebase Admin SDK verification failed, trying REST API: {e}")
+
+    # Strategy 2: Firebase REST API - verify the Firebase ID token
+    # This works with tokens from Firebase Auth (including Google Sign-In popup)
+    api_key = settings.firebase_web_api_key
+    if not api_key:
+        logger.error("FIREBASE_WEB_API_KEY not set in environment - cannot verify Google token")
+        return None
+
     try:
-        from firebase_admin import auth as firebase_auth
-        decoded = firebase_auth.verify_id_token(id_token)
+        resp = requests.post(
+            f"https://identitytoolkit.googleapis.com/v1/accounts:lookup?key={api_key}",
+            json={"idToken": id_token},
+            timeout=10
+        )
+        if resp.status_code != 200:
+            logger.error(f"Firebase token lookup failed: {resp.text}")
+            return None
+
+        data = resp.json()
+        users = data.get("users", [])
+        if not users:
+            logger.error("No user found for Firebase token")
+            return None
+
+        u = users[0]
+        # Check if this is a Google-linked account
+        provider_data = u.get("providerUserInfo", [])
+        provider = "google" if any(p.get("providerId") == "google.com" for p in provider_data) else "firebase"
+
         return {
-            "uid":           decoded.get("uid"),
-            "email":         decoded.get("email"),
-            "email_verified": decoded.get("email_verified", True),
-            "display_name":  decoded.get("name", ""),
-            "photo_url":     decoded.get("picture", ""),
-            "provider":      "google",
+            "uid":            u.get("localId"),
+            "email":          u.get("email"),
+            "email_verified": u.get("emailVerified", False),
+            "display_name":   u.get("displayName", ""),
+            "photo_url":      u.get("photoUrl", ""),
+            "provider":       provider,
         }
     except Exception as e:
-        logger.error(f"Google token verification failed: {e}")
+        logger.error(f"Firebase REST API token verification failed: {e}")
         return None

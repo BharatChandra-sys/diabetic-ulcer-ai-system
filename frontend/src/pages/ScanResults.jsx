@@ -1,212 +1,263 @@
-import { useState } from 'react'
-import { useNavigate, useLocation } from 'react-router-dom'
-import { logout } from '../services/api'
-import DashboardHeader from '../components/DashboardHeader'
+﻿import { useEffect, useState } from 'react'
+import { Link, useLocation, useParams } from 'react-router-dom'
+import { getScan, mediaUrl, downloadScanReport, errorMessage } from '../services/api'
+import { formatDateTime, toPercent } from '../lib/format'
+import { riskInfo, riskKey, TONE } from '../lib/risk'
+import { useToast } from '../contexts/ToastContext'
+import AppShell from '../components/layout/AppShell'
+import Button from '../components/ui/Button'
+import Alert from '../components/ui/Alert'
+import Icon from '../components/ui/Icon'
+import { Skeleton, Segmented, EmptyState, Disclaimer } from '../components/ui/Misc'
+import RiskScale from '../components/RiskScale'
+import Viewfinder from '../components/Viewfinder'
+import ScanFeedback from '../components/ScanFeedback'
 
-export default function ScanResults({ onLogout }) {
-  const navigate = useNavigate()
-  const location = useLocation()
-
-  // Get the uploaded image and prediction from navigation state
-  const previewImage = location.state?.previewImage
-  const prediction = location.state?.prediction || {}
-
-  // Extract prediction data with defaults
-  const {
-    prediction: predictionLabel = 'ulcer',
-    confidence = 0.98,
-    risk_level = 'High',
-    severity = 'Severe',
-    explanation_text = 'AI model detected potential diabetic foot ulcer',
-    recommendations = ['Schedule consultation with podiatrist', 'Monitor foot daily'],
-    affected_area = 0,
-    gradcam_overlay = null
-  } = prediction
-
-  // Determine alert color and icon based on prediction
-  const isUlcer = predictionLabel.toLowerCase() === 'ulcer'
-  const alertColor = isUlcer ? 'red' : 'green'
-  const alertText = isUlcer ? 'Urgent Attention' : 'Normal'
-  const resultTitle = isUlcer ? 'Ulcer Detected' : 'No Ulcer Detected'
+function ImageViewer({ photo, heatmap }) {
+  const [view, setView] = useState('photo')
+  const [broken, setBroken] = useState({})
+  const src = view === 'heatmap' ? heatmap : photo
 
   return (
-    <div className="min-h-screen flex flex-col bg-light text-slate-900 font-display">
-      <DashboardHeader 
-        title="Scan Results" 
-        showBackButton={true}
-        backTo="/foot-scan-analysis"
-        onLogout={onLogout}
-      />
+    <div>
+      <Viewfinder tone="white" className="overflow-hidden rounded-3xl bg-panel">
+        <div className="relative aspect-square sm:aspect-[4/3]">
+          {src && !broken[view] ? (
+            <img
+              key={view}
+              src={src}
+              alt={view === 'heatmap' ? 'AI heatmap showing where the model focused' : 'Your scanned photo'}
+              onError={() => setBroken((b) => ({ ...b, [view]: true }))}
+              className="absolute inset-0 h-full w-full object-contain animate-fade-in"
+            />
+          ) : (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-8 text-center text-white/70">
+              <Icon name={view === 'heatmap' ? 'blur_on' : 'image_not_supported'} className="text-[36px]" />
+              <p className="text-sm">{view === 'heatmap' ? 'No heatmap for this scan.' : 'Photo not available.'}</p>
+            </div>
+          )}
+          {view === 'heatmap' && src && !broken.heatmap && (
+            <div className="absolute bottom-5 left-5 flex items-center gap-2 rounded-full bg-black/55 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur">
+              Low <span className="h-1.5 w-14 rounded-full bg-gradient-to-r from-blue-500 via-yellow-400 to-red-500" /> High
+            </div>
+          )}
+        </div>
+      </Viewfinder>
+      <div className="mt-3 flex items-center justify-between gap-3">
+        <Segmented
+          label="Image view"
+          value={view}
+          onChange={setView}
+          options={[{ value: 'photo', label: 'Photo' }, { value: 'heatmap', label: 'AI heatmap' }]}
+        />
+        <p className="hidden text-[13px] text-ink-3 sm:block">
+          {view === 'heatmap' ? 'Warmer = where the AI looked' : 'See where the AI looked'}
+        </p>
+      </div>
+    </div>
+  )
+}
 
-      <main className="flex-1 overflow-y-auto pb-24">
-        <div className="mx-auto max-w-6xl p-4 lg:p-8">
-          {/* Title Section */}
-          <div className="mb-8 text-center">
-            <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl text-slate-900">Foot Scan Analysis</h2>
-            <p className="mt-3 text-lg text-slate-600">AI-powered diagnostic results and recommendations</p>
+function Figure({ label, value }) {
+  return (
+    <div className="min-w-0 flex-1 px-3 first:pl-0 last:pr-0">
+      <p className="truncate text-xs text-ink-3">{label}</p>
+      <p className="mt-0.5 truncate font-display text-base font-semibold capitalize text-ink">{value ?? '—'}</p>
+    </div>
+  )
+}
+
+export default function ScanResults() {
+  const { id } = useParams()
+  const location = useLocation()
+  const toast = useToast()
+  const initial = location.state?.result && String(location.state.result.id) === String(id) ? location.state.result : null
+
+  const [scan, setScan] = useState(initial)
+  const [loading, setLoading] = useState(!initial)
+  const [error, setError] = useState('')
+  const [downloading, setDownloading] = useState(false)
+  const [showWhy, setShowWhy] = useState(false)
+
+  useEffect(() => {
+    if (initial) return
+    let alive = true
+    getScan(id)
+      .then((d) => alive && setScan(d))
+      .catch((err) => alive && setError(err?.response?.status === 404 ? 'not-found' : errorMessage(err)))
+      .finally(() => alive && setLoading(false))
+    return () => { alive = false }
+  }, [id, initial])
+
+  if (loading) {
+    return (
+      <AppShell title="Scan result" back="/history">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <Skeleton className="h-48 rounded-2xl lg:order-2" />
+          <Skeleton className="aspect-square rounded-3xl sm:aspect-[4/3]" />
+        </div>
+      </AppShell>
+    )
+  }
+
+  if (error || !scan) {
+    return (
+      <AppShell title="Scan result" back="/history">
+        <EmptyState
+          icon="search_off"
+          title={error === 'not-found' ? 'Scan not found' : 'Couldn’t load this scan'}
+          action={<Button to="/history" variant="secondary">Back to history</Button>}
+        >
+          {error === 'not-found' ? 'It may have expired or belong to another account.' : error}
+        </EmptyState>
+      </AppShell>
+    )
+  }
+
+  const info = riskInfo(scan.risk_level)
+  const tone = TONE[info.tone]
+  const conf = toPercent(scan.confidence)
+  const area = Number(scan.affected_area)
+  const photo = mediaUrl(scan.image_url) || location.state?.preview || null
+  const heatmap = mediaUrl(scan.heatmap_url || scan.gradcam_overlay)
+  const factors = Object.entries(scan.shap_importance || {}).sort(([, a], [, b]) => Math.abs(b) - Math.abs(a))
+  const maxFactor = Math.max(...factors.map(([, v]) => Math.abs(v)), 0.0001)
+  const recs = scan.recommendations || []
+  const reportId = scan.history_id ?? (/^\d+$/.test(String(scan.id)) ? scan.id : null)
+  const urgent = ['high', 'critical'].includes(riskKey(scan.risk_level))
+
+  const shareText = [
+    `UlcerTrace scan — ${formatDateTime(scan.analyzed_at)}`,
+    `Result: ${info.label}${conf != null ? ` (${conf}% confidence)` : ''}`,
+    scan.risk_score != null ? `Risk score: ${Math.round(scan.risk_score)}/100` : null,
+    recs.length ? `\nNext steps:\n${recs.map((r) => `• ${r}`).join('\n')}` : null,
+  ].filter(Boolean).join('\n')
+
+  const share = async () => {
+    try {
+      if (navigator.share) await navigator.share({ title: 'UlcerTrace scan result', text: shareText })
+      else { await navigator.clipboard.writeText(shareText); toast('Summary copied — paste it to your doctor') }
+    } catch (err) {
+      if (err?.name !== 'AbortError') toast('Couldn’t share this result', 'error')
+    }
+  }
+
+  const download = async () => {
+    setDownloading(true)
+    try { await downloadScanReport(reportId); toast('Report downloaded') }
+    catch (err) { toast(errorMessage(err, 'Couldn’t create the PDF report.'), 'error') }
+    finally { setDownloading(false) }
+  }
+
+  return (
+    <AppShell
+      title="Scan result"
+      back="/history"
+      actions={
+        <button type="button" onClick={share} aria-label="Share result" className="flex h-11 w-11 items-center justify-center rounded-full text-ink active:bg-surface-2">
+          <Icon name="ios_share" className="text-[22px]" />
+        </button>
+      }
+      bottomBar={reportId != null ? (
+        <Button variant="secondary" icon="download" loading={downloading} onClick={download} fullWidth>Download PDF for your doctor</Button>
+      ) : null}
+    >
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-12">
+        {/* Verdict — first on phones, right column on desktop */}
+        <section className="lg:order-2">
+          <p className="text-[13px] text-ink-3">{formatDateTime(scan.analyzed_at)}</p>
+          <h1 className={`mt-1 flex items-center gap-2.5 text-[22px] font-semibold leading-7 sm:text-[28px] sm:leading-9 ${tone.text}`}>
+            <span aria-hidden="true" className={`h-3 w-3 shrink-0 rounded-full ${tone.dot}`} />
+            {info.label}
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed text-ink-2 sm:text-[15px]">{info.summary}</p>
+
+          {urgent && (
+            <Alert type="error" className="mt-4">Please contact your doctor or foot-care team soon.</Alert>
+          )}
+
+          {scan.risk_score != null && (
+            <div className="mt-6">
+              <RiskScale score={scan.risk_score} />
+            </div>
+          )}
+
+          <div className="mt-6 flex divide-x divide-line border-y border-line py-3">
+            <Figure label="Confidence" value={conf != null ? `${conf}%` : null} />
+            <Figure label="Severity" value={scan.severity && scan.severity !== 'None' ? scan.severity : 'None'} />
+            <Figure label="Area" value={Number.isFinite(area) ? `${area.toFixed(0)}%` : null} />
           </div>
 
-          {/* Two Column Layout */}
-          <div className="grid gap-8 lg:grid-cols-2">
-            {/* Left Column - Images */}
-            <div className="space-y-6">
-              {/* Images Section */}
-              <div className="space-y-4">
-                <h3 className="text-lg font-bold text-slate-900">Image Analysis</h3>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="flex flex-col gap-3">
-                    <div
-                      className="w-full aspect-square bg-slate-200 rounded-xl bg-cover bg-center border-2 border-slate-200 overflow-hidden"
-                      style={{
-                        backgroundImage: previewImage ? `url('${previewImage}')` : 'none'
-                      }}
-                    ></div>
-                    <p className="text-slate-600 text-sm font-semibold text-center">Original Image</p>
-                  </div>
-                  <div className="flex flex-col gap-3">
-                    <div
-                      className="w-full aspect-square bg-slate-200 rounded-xl bg-cover bg-center border-2 border-slate-200 overflow-hidden relative"
-                      style={{
-                        backgroundImage: gradcam_overlay ? `url('${gradcam_overlay}')` : previewImage ? `url('${previewImage}')` : 'none'
-                      }}
-                    >
-                      {/* Heatmap Overlay Effect (only if ulcer detected) */}
-                      {isUlcer && (
-                        <>
-                          <div className="absolute inset-0 bg-gradient-to-tr from-red-500/40 via-yellow-400/20 to-transparent mix-blend-overlay"></div>
-                          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 bg-red-500/60 blur-xl rounded-full animate-pulse"></div>
-                        </>
-                      )}
-                    </div>
-                    <p className="text-slate-600 text-sm font-semibold text-center">AI Heatmap</p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Key Metrics */}
-              <div className="rounded-2xl border-2 border-slate-200 bg-white p-6 shadow-md">
-                <h3 className="text-lg font-bold text-slate-900 mb-4">Analysis Metrics</h3>
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between p-4 rounded-lg bg-slate-50 border border-slate-200">
-                    <div>
-                      <p className="text-sm text-slate-600 font-medium">Confidence Score</p>
-                      <p className="text-2xl font-bold text-slate-900 mt-1">{Math.round(confidence * 100)}%</p>
-                    </div>
-                    <span className={`material-symbols-outlined text-3xl ${confidence > 0.8 ? 'text-primary' : 'text-slate-400'}`}>
-                      {confidence > 0.8 ? 'verified' : 'info'}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between p-4 rounded-lg bg-slate-50 border border-slate-200">
-                    <div>
-                      <p className="text-sm text-slate-600 font-medium">Risk Level</p>
-                      <p className={`text-2xl font-bold mt-1 ${
-                        risk_level === 'High' || risk_level === 'Very High' ? 'text-red-600' :
-                        risk_level === 'Moderate' ? 'text-yellow-600' : 'text-green-600'
-                      }`}>{risk_level}</p>
-                    </div>
-                    <span className="material-symbols-outlined text-3xl" style={{
-                      color: risk_level === 'High' || risk_level === 'Very High' ? '#ef4444' :
-                             risk_level === 'Moderate' ? '#eab308' : '#22c55e'
-                    }}>
-                      {risk_level === 'High' || risk_level === 'Very High' ? 'error' :
-                       risk_level === 'Moderate' ? 'warning' : 'check_circle'}
-                    </span>
-                  </div>
-                  {isUlcer && affected_area > 0 && (
-                    <div className="flex items-center justify-between p-4 rounded-lg bg-slate-50 border border-slate-200">
-                      <div>
-                        <p className="text-sm text-slate-600 font-medium">Affected Area</p>
-                        <p className="text-2xl font-bold text-slate-900 mt-1">{affected_area.toFixed(1)}%</p>
-                      </div>
-                      <span className="material-symbols-outlined text-3xl text-orange-500">location_on</span>
-                    </div>
-                  )}
-                </div>
-              </div>
+          {recs.length > 0 && (
+            <div className="mt-6 rounded-2xl bg-brand-soft/70 p-4 sm:p-5">
+              <h2 className="text-base font-semibold text-ink">What to do next</h2>
+              <ol className="mt-3 space-y-2.5">
+                {recs.map((r, i) => (
+                  <li key={i} className="flex gap-3 text-sm leading-snug text-ink">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface text-xs font-semibold text-brand-ink">{i + 1}</span>
+                    {r}
+                  </li>
+                ))}
+              </ol>
             </div>
+          )}
 
-            {/* Right Column - Details & Recommendations */}
-            <div className="space-y-6">
-              {/* Detection Status Card */}
-              <div className={`rounded-2xl border-2 p-6 shadow-lg ${
-                isUlcer ? 'border-red-200 bg-red-50' : 'border-green-200 bg-green-50'
-              }`}>
-                <div className="flex items-start gap-4">
-                  <div className={`p-3 rounded-full flex-shrink-0 ${isUlcer ? 'bg-red-100' : 'bg-green-100'}`}>
-                    <span className="material-symbols-outlined text-2xl" style={{
-                      color: isUlcer ? '#ef4444' : '#22c55e'
-                    }}>
-                      {isUlcer ? 'warning' : 'check_circle'}
-                    </span>
-                  </div>
-                  <div>
-                    <p className={`text-sm font-bold uppercase tracking-wider ${isUlcer ? 'text-red-600' : 'text-green-600'}`}>
-                      {alertText}
-                    </p>
-                    <h1 className="text-2xl font-extrabold text-slate-900 mt-2">{resultTitle}</h1>
-                    <p className={`text-sm mt-2 ${isUlcer ? 'text-red-700' : 'text-green-700'}`}>
-                      {`Severity: ${severity}`}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* AI Analysis Summary */}
-              <div className="rounded-2xl border-2 border-blue-200 bg-blue-50 p-6 shadow-md">
-                <h3 className="text-lg font-bold text-slate-900 mb-3 flex items-center gap-2">
-                  <span className="material-symbols-outlined text-blue-600 text-2xl">auto_awesome</span>
-                  AI Analysis
-                </h3>
-                <p className="text-slate-700 leading-relaxed text-sm">
-                  {explanation_text}
-                </p>
-              </div>
-
-              {/* Recommendations */}
-              {recommendations && recommendations.length > 0 && (
-                <div className="rounded-2xl border-2 border-purple-200 bg-purple-50 p-6 shadow-md">
-                  <h3 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
-                    <span className="material-symbols-outlined text-purple-600 text-2xl">lightbulb</span>
-                    Recommendations
-                  </h3>
-                  <ul className="space-y-3">
-                    {recommendations.map((rec, idx) => (
-                      <li key={idx} className="flex items-start gap-3 p-3 bg-white rounded-lg border border-purple-100">
-                        <span className="text-purple-600 font-bold text-lg flex-shrink-0 mt-0.5">✓</span>
-                        <span className="text-sm text-slate-700">{rec}</span>
-                      </li>
-                    ))}
-                  </ul>
+          {(scan.explanation_text || factors.length > 0) && (
+            <div className="mt-5">
+              <button
+                type="button"
+                onClick={() => setShowWhy((s) => !s)}
+                aria-expanded={showWhy}
+                className="flex h-11 w-full items-center justify-between text-sm font-semibold text-ink"
+              >
+                Why this result?
+                <Icon name="expand_more" className={`text-[22px] text-ink-3 transition-transform ${showWhy ? 'rotate-180' : ''}`} />
+              </button>
+              {showWhy && (
+                <div className="space-y-4 pb-2 animate-fade-in">
+                  {scan.explanation_text && <p className="text-sm leading-relaxed text-ink-2">{scan.explanation_text}</p>}
+                  {factors.map(([name, v]) => (
+                    <div key={name}>
+                      <div className="mb-1 flex justify-between text-[13px]">
+                        <span className="text-ink">{name}</span>
+                        <span className="tabular-nums text-ink-3">{Math.round(Math.abs(v) * 100)}%</span>
+                      </div>
+                      <div className="h-1.5 overflow-hidden rounded-full bg-surface-2">
+                        <div className="h-full rounded-full bg-brand" style={{ width: `${(Math.abs(v) / maxFactor) * 100}%` }} />
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
-
-              {/* CTA Buttons */}
-              <div className="flex flex-col gap-3">
-                {isUlcer && (
-                  <button className="flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-red-600 text-white font-semibold hover:bg-red-700 transition-colors shadow-lg shadow-red-600/30">
-                    <span className="material-symbols-outlined">calendar_today</span>
-                    Book Appointment
-                  </button>
-                )}
-                <button
-                  onClick={() => navigate('/foot-scan-analysis')}
-                  className="flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-primary text-white font-semibold hover:bg-primary/90 transition-colors shadow-lg shadow-primary/30"
-                >
-                  <span className="material-symbols-outlined">camera</span>
-                  New Analysis
-                </button>
-                <button
-                  onClick={() => navigate('/dashboard')}
-                  className="flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-slate-200 text-slate-900 font-semibold hover:bg-slate-300 transition-colors"
-                >
-                  <span className="material-symbols-outlined">dashboard</span>
-                  Back to Dashboard
-                </button>
-              </div>
             </div>
+          )}
+
+          <div className="mt-5 hidden gap-2 lg:flex">
+            {reportId != null && <Button variant="secondary" icon="download" loading={downloading} onClick={download}>PDF for your doctor</Button>}
+            <Button variant="secondary" icon="ios_share" onClick={share}>Share</Button>
+            <Button icon="center_focus_strong" to="/scan">New scan</Button>
           </div>
-        </div>
-      </main>
-    </div>
+        </section>
+
+        {/* Image + feedback */}
+        <section className="space-y-6 lg:order-1">
+          <ImageViewer photo={photo} heatmap={heatmap} />
+          {scan.saved_to_history === false && (
+            <Alert type="warning">This result wasn’t saved to your history.</Alert>
+          )}
+          {reportId != null && <ScanFeedback historyId={reportId} />}
+          <Link
+            to="/assistant"
+            state={{ prompt: `What does a "${info.label}" scan result mean for me?`, context: { risk_level: scan.risk_level, risk_score: scan.risk_score } }}
+            className="flex items-center gap-3 border-t border-line pt-4 text-sm text-ink-2 hover:text-ink"
+          >
+            <Icon name="forum" className="text-[22px] text-brand" />
+            <span className="flex-1">Questions about this result? <span className="font-semibold text-brand">Ask the assistant</span></span>
+            <Icon name="chevron_right" className="text-[20px] text-ink-3" />
+          </Link>
+          <Disclaimer />
+        </section>
+      </div>
+    </AppShell>
   )
 }

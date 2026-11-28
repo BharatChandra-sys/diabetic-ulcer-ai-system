@@ -79,3 +79,27 @@ class HealthMetrics(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
     
     user = relationship("User", back_populates="health_metrics")
+
+
+class ScanFeedback(Base):
+    """
+    User feedback on a saved scan, used for continuous learning.
+    Only rows with consent=True are ever exported for training, and only
+    reviewed/doctor-confirmed labels are used as training labels.
+    """
+    __tablename__ = "scan_feedback"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), index=True)
+    prediction_id = Column(Integer, ForeignKey("prediction_logs.id"), unique=True, index=True)
+    model_prediction = Column(String)                  # what the model said (ulcer / normal / ...)
+    is_correct = Column(Boolean, nullable=True)        # user: was the result right? (None = not sure)
+    user_label = Column(String, nullable=True)         # healthy | diabetic_ulcer | other_wound | unsure
+    clinician_confirmed = Column(Boolean, default=False)
+    consent_to_train = Column(Boolean, default=False)
+    training_image_path = Column(String, nullable=True)   # private copy, only kept when consent is given
+    review_status = Column(String, default="pending")    # pending | approved | rejected
+    reviewed_label = Column(String, nullable=True)
+    notes = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

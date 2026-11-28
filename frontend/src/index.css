@@ -1,154 +1,127 @@
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap');
-
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@600;700&family=Inter:wght@400;500;600;700&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* Brand palette from the UlcerTrace logo: navy ink #0B2333, teal #0A857F, mint #CFF0EA */
 @layer base {
-  body {
+  :root {
+    --bg: 245 248 247;
+    --surface: 255 255 255;
+    --surface-2: 238 244 244;
+    --line: 222 231 232;
+    --ink: 11 35 51;
+    --ink-2: 71 92 107;
+    --ink-3: 108 126 138;
+    --brand: 10 125 119;
+    --brand-strong: 7 98 94;
+    --brand-soft: 222 245 240;
+    --brand-ink: 6 84 80;
+    --on-brand: 255 255 255;
+    --panel: 11 35 51;
+    --panel-2: 18 52 72;
+    --warn: 180 83 9;
+    --warn-soft: 254 243 199;
+    --danger: 190 30 45;
+    --danger-soft: 254 228 230;
+    color-scheme: light;
+  }
+
+  .dark {
+    --bg: 7 20 28;
+    --surface: 13 30 41;
+    --surface-2: 20 41 54;
+    --line: 33 57 72;
+    --ink: 234 241 244;
+    --ink-2: 165 184 196;
+    --ink-3: 124 145 158;
+    --brand: 45 190 178;
+    --brand-strong: 100 214 204;
+    --brand-soft: 12 56 58;
+    --brand-ink: 160 236 226;
+    --on-brand: 4 32 30;
+    --panel: 14 44 62;
+    --panel-2: 22 62 84;
+    --warn: 251 191 36;
+    --warn-soft: 66 45 8;
+    --danger: 252 120 128;
+    --danger-soft: 72 18 26;
+    color-scheme: dark;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
-    overscroll-behavior-y: none;
-    font-family: 'Atkinson Hyperlegible', 'Inter', sans-serif;
   }
-  
-  .pb-safe {
-    padding-bottom: env(safe-area-inset-bottom, 0px);
+
+  body {
+    @apply bg-bg text-ink font-sans antialiased text-sm leading-normal sm:text-[15px];
+    overflow-x: clip;
+    text-rendering: optimizeLegibility;
   }
-  
-  .pt-safe {
-    padding-top: env(safe-area-inset-top, 0px);
+
+  h1, h2, h3 {
+    @apply font-display tracking-tight;
   }
-  
-  /* Hide scrollbars but keep functionality */
-  ::-webkit-scrollbar {
-    display: none;
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-brand/60 ring-offset-2 ring-offset-bg;
   }
-  
-  * {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
+
+  ::selection {
+    @apply bg-brand/20;
   }
+
+  /* Number inputs: hide spinners, they're fiddly on touch */
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type='number'] { -moz-appearance: textfield; }
 }
 
 @layer components {
-  /* Button Styles */
-  .btn-primary {
-    @apply h-14 w-full bg-primary-container text-on-primary font-label-md text-label-md rounded-xl shadow-md hover:bg-primary focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-container transition-colors;
+  .icon {
+    font-family: 'Material Symbols Rounded';
+    font-weight: normal;
+    font-style: normal;
+    line-height: 1;
+    letter-spacing: normal;
+    text-transform: none;
+    display: inline-block;
+    white-space: nowrap;
+    word-wrap: normal;
+    direction: ltr;
+    font-feature-settings: 'liga';
+    -webkit-font-smoothing: antialiased;
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    user-select: none;
   }
-  
-  .btn-secondary {
-    @apply h-14 w-full bg-surface-container-lowest text-primary-container font-label-md text-label-md rounded-xl shadow-sm ring-1 ring-primary-container hover:bg-surface-container-low focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-container transition-colors;
-  }
-  
-  /* Input Styles */
-  .input-field {
-    @apply h-14 px-sm rounded-xl bg-surface-bright text-on-surface font-body-lg text-body-lg shadow-sm border-none focus:ring-2 focus:ring-primary-container focus:outline-none transition-shadow;
-  }
-  
-  /* Card Styles */
+  .icon-fill { font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+
   .card {
-    @apply bg-surface-container-lowest border border-outline-variant rounded-xl p-md shadow-sm;
+    @apply rounded-2xl border border-line bg-surface shadow-card;
   }
-  
-  /* Status Badge */
-  .status-badge {
-    @apply flex items-center gap-xs px-sm py-1 rounded-full w-max font-label-md text-label-md;
+
+  .skeleton {
+    @apply relative overflow-hidden rounded-lg bg-surface-2;
   }
-  
-  .status-badge-success {
-    @apply status-badge bg-primary-container text-on-primary-container;
+  .skeleton::after {
+    content: '';
+    @apply absolute inset-0 animate-shimmer;
+    background: linear-gradient(90deg, transparent, rgb(var(--surface) / 0.6), transparent);
   }
-  
-  .status-badge-warning {
-    @apply status-badge bg-tertiary-container text-on-tertiary-container;
-  }
-  
-  .status-badge-error {
-    @apply status-badge bg-error-container text-on-error-container;
-  }
+
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
 }
 
 @layer utilities {
-  .text-balance {
-    text-wrap: balance;
+  .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .pt-safe { padding-top: env(safe-area-inset-top, 0px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
-  
-  /* Active navigation state */
-  .nav-active {
-    @apply text-primary font-bold;
-  }
-  
-  /* Shimmer animation for loading states */
-  @keyframes shimmer {
-    0% {
-      transform: translateX(-100%);
-    }
-    100% {
-      transform: translateX(300%);
-    }
-  }
-}
-
-/* Loading bar shimmer */
-@keyframes shimmer {
-  0%   { transform: translateX(-100%); }
-  100% { transform: translateX(300%); }
-}
-
-/* Button shimmer overlay */
-@keyframes btnShimmer {
-  0%   { transform: translateX(-100%); }
-  100% { transform: translateX(100%); }
-}
-
-@layer utilities {
-  .animate-shimmer {
-    animation: shimmer 1.5s ease-in-out infinite;
-  }
-}
-
-/* Safe area padding for mobile bottom nav */
-@supports (padding-bottom: env(safe-area-inset-bottom)) {
-  .pb-safe {
-    padding-bottom: calc(0.5rem + env(safe-area-inset-bottom));
-  }
-}
-
-html {
-  scroll-behavior: smooth;
-  -webkit-tap-highlight-color: transparent;
-}
-
-body {
-  margin: 0;
-  min-width: 320px;
-  font-family: 'Manrope', sans-serif;
-  background: #f8fafc;
-  color: #0f172a;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-#root {
-  min-height: 100vh;
-}
-
-/* Scrollbar styling */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: #f1f5f9;
-}
-::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 3px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
 }
