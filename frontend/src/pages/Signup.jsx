@@ -116,7 +116,11 @@ export default function Signup() {
             onChange={(e) => setAcceptedTerms(e.target.checked)}
             className="mt-0.5 h-4 w-4 rounded accent-[rgb(var(--brand))]"
           />
-          I understand UlcerTrace is a screening aid and doesn’t replace advice from my doctor.
+          <span>
+            I understand UlcerTrace is a screening aid and doesn’t replace my doctor, and I agree to the{' '}
+            <Link to="/terms" target="_blank" rel="noopener" className="font-semibold text-brand hover:underline">Terms</Link> and{' '}
+            <Link to="/privacy" target="_blank" rel="noopener" className="font-semibold text-brand hover:underline">Privacy policy</Link>.
+          </span>
         </label>
 
         <Button type="submit" size="lg" fullWidth loading={loading === 'email'} disabled={!!loading}>

@@ -115,6 +115,13 @@ export async function submitScanFeedback(payload) {
   return data
 }
 
+// ── Contact ──────────────────────────────────────────────────────────────────
+
+export async function sendContactMessage(payload) {
+  const { data } = await api.post('/contact', payload)
+  return data
+}
+
 // ── Assistant & health check ─────────────────────────────────────────────────
 
 export async function sendChatMessage(message, context) {
