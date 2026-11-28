@@ -4,6 +4,7 @@ from typing import Optional
 from app.database import get_db
 from app.auth.dependencies import optional_auth
 from app.models import User
+from app.utils.image_data import photo_url_for
 
 router = APIRouter(prefix="/predictions", tags=["predictions"])
 
@@ -31,7 +32,8 @@ def get_prediction_history(
     # Query predictions from database for authenticated users
     from app.models import PredictionLog
     
-    query = db.query(PredictionLog).filter(
+    from sqlalchemy.orm import defer
+    query = db.query(PredictionLog).options(defer(PredictionLog.heatmap_data), defer(PredictionLog.details)).filter(
         PredictionLog.user_id == user.id
     ).order_by(PredictionLog.created_at.desc())
     
@@ -48,7 +50,7 @@ def get_prediction_history(
                 "risk_level": p.risk_level,
                 "risk_score": p.risk_score,
                 "severity": p.severity,
-                "image_url": p.image_url,
+                "image_url": photo_url_for(p),
                 "created_at": p.created_at.isoformat() if p.created_at else None,
             }
             for p in predictions

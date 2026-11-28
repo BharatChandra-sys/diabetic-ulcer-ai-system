@@ -119,7 +119,17 @@ def run_migrations():
             
             conn.commit()
             logger.info("  ✓ Default values set")
-        
+
+            # ── Migration 5: store photo/heatmap/details with each scan ─────────
+            if "prediction_logs" in inspector.get_table_names():
+                columns = [col["name"] for col in inspector.get_columns("prediction_logs")]
+                for col in ("photo_data", "heatmap_data", "details"):
+                    if col not in columns:
+                        logger.info(f"  → Adding {col} column to prediction_logs")
+                        conn.execute(text(f"ALTER TABLE prediction_logs ADD COLUMN {col} TEXT"))
+                conn.commit()
+                logger.info("  ✓ prediction_logs has photo/heatmap/details columns")
+
         logger.info("✅ Database migrations completed successfully")
         return True
         
