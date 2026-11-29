@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Query, Depends, HTTPException
+from app.services.risk import current_explanation
 from fastapi.responses import FileResponse, StreamingResponse
 from sqlalchemy.orm import Session
 from app.database import get_db
@@ -41,7 +42,7 @@ def export_prediction_pdf(
         "risk_level": prediction.risk_level,
         "severity": prediction.severity,
         "affected_area": 0.0,  # Would be stored in future schema version
-        "explanation_text": prediction.explanation_text or "",
+        "explanation_text": current_explanation(prediction.explanation_text) or "",
         "recommendations": [],  # Would be derived from risk_level or stored separately
         "shap_importance": {}
     }

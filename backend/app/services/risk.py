@@ -11,6 +11,8 @@ importance numbers that were not derived from the model).
   Years with diabetes  0-15
   Infection signs      0-15
 """
+import re
+
 
 INFECTION_POINTS = {"none": 0, "mild": 5, "moderate": 10, "severe": 15}
 
@@ -89,13 +91,14 @@ def get_recommendations(risk_level, prediction="normal"):
 
 def explanation_text(prediction, confidence, risk_score, risk_level, breakdown, age, bmi, diabetes_duration, infection_signs):
     lines = []
-    if prediction == "ulcer":
-        lines.append(f"The photo shows signs of a diabetic foot ulcer ({confidence * 100:.0f}% model confidence).")
-    elif prediction == "wound":
-        lines.append(f"The photo shows a wound or sore that does not look like a typical diabetic ulcer "
-                     f"({confidence * 100:.0f}% model confidence).")
+    if prediction in ("ulcer", "wound"):
+        # The model reliably tells "something is wrong" from healthy skin, but on photos from new
+        # sources it cannot reliably tell a diabetic ulcer from other wounds, so it doesn't name one.
+        lines.append(f"The photo shows signs of an ulcer or wound that needs attention "
+                     f"({min(confidence * 100, 99):.0f}% model confidence). The AI can't tell what type of wound it is, "
+                     f"so please have a doctor or nurse look at it.")
     else:
-        lines.append(f"No ulcer or wound was found in this photo ({confidence * 100:.0f}% model confidence).")
+        lines.append(f"No ulcer or wound was found in this photo ({min(confidence * 100, 99):.0f}% model confidence).")
 
     lines.append(f"Risk score {risk_score:.0f}/100 ({risk_level}).")
     contributors = sorted(((k, v) for k, v in breakdown.items() if v > 0), key=lambda kv: -kv[1])
@@ -121,3 +124,20 @@ def assess(prediction, confidence, p_abnormal, age, bmi, diabetes_duration, infe
         "explanation_text": explanation_text(prediction, confidence, score, level, breakdown,
                                              age, bmi, diabetes_duration, infection_signs),
     }
+
+
+_OLD_TYPE_SENTENCE = re.compile(
+    r"The photo shows (signs of a diabetic foot ulcer|a wound or sore that does not look like a typical diabetic ulcer) "
+    r"\((\d+)% model confidence\)\.")
+
+
+def current_explanation(text):
+    """
+    Scans saved before the wording change named a specific wound type. Rewrite that sentence on
+    the way out so old results read the same as new ones.
+    """
+    if not text:
+        return text
+    return _OLD_TYPE_SENTENCE.sub(
+        lambda m: f"The photo shows signs of an ulcer or wound that needs attention ({m.group(2)}% model confidence). "
+                  f"The AI can't tell what type of wound it is, so please have a doctor or nurse look at it.", text)

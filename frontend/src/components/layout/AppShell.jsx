@@ -3,6 +3,7 @@ import { useAuth } from '../../contexts/AuthContext'
 import useBack from '../../lib/useBack'
 import Logo from '../Logo'
 import Avatar from '../Avatar'
+import { clearApiCache } from '../../services/api'
 import Icon from '../ui/Icon'
 
 const NAV = [
@@ -71,7 +72,7 @@ function Sidebar() {
           </NavLink>
           <button
             type="button"
-            onClick={async () => { await logout(); navigate('/login') }}
+            onClick={async () => { await logout(); clearApiCache(); navigate('/login') }}
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white/55 hover:bg-white/[0.05] hover:text-white"
             aria-label="Sign out"
             title="Sign out"

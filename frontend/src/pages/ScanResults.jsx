@@ -117,7 +117,9 @@ export default function ScanResults() {
 
   const info = scanInfo(scan)
   const tone = TONE[info.tone]
-  const conf = toPercent(scan.confidence)
+  // A model is never 100% sure; capping avoids showing "100% confidence" for a rounded 99.8%
+  const pct = toPercent(scan.confidence)
+  const conf = pct == null ? null : Math.min(pct, 99)
   const photo = mediaUrl(scan.image_url) || location.state?.preview || null
   const heatmap = mediaUrl(scan.heatmap_url || scan.gradcam_overlay)
   // The real composition of the risk score, in points (older results don't have it).

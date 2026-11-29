@@ -4,6 +4,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
 import { useToast } from '../contexts/ToastContext'
 import { firebaseForgotPassword } from '../firebase'
+import { clearApiCache } from '../services/api'
 import { loadProfile, saveProfile } from '../lib/profile'
 import { displayName } from '../lib/user'
 import { formatDate } from '../lib/format'
@@ -62,6 +63,7 @@ export default function Settings() {
   const signOut = async () => {
     setBusy('logout')
     await logout()
+    clearApiCache()
     navigate('/login', { replace: true })
   }
 

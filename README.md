@@ -159,14 +159,18 @@ Full reference: [API_DOCUMENTATION.md](API_DOCUMENTATION.md) or `/docs` on a run
 
 ## Models & explainability
 
-- **Classifier:** a CNN that labels a foot photo as ulcer / normal, run inside the backend ([`backend/app/ml/`](backend/app/ml/), weights in `backend/models/`). A 3-class model (healthy / diabetic ulcer / other wound, [`backend/app/ml/ulcertrace_v2.py`](backend/app/ml/ulcertrace_v2.py)) is used automatically when `backend/models/ulcertrace_v2.pt` is present.
+- **Photo check:** a small model ([`backend/app/ml/photo_gate.py`](backend/app/ml/photo_gate.py), `backend/models/photo_gate.pt`, ~6 MB, ~11 ms on CPU) runs first and turns away photos that aren't of a foot or wound (faces, pets, rooms, documents). On datasets it never trained on it accepted 99.6% of wound photos and rejected 95% of everyday photos. Without the file, every readable photo is accepted.
+- **Classifier:** a CNN run inside the backend ([`backend/app/ml/`](backend/app/ml/), weights in `backend/models/`). The 3-class model ([`backend/app/ml/ulcertrace_v2.py`](backend/app/ml/ulcertrace_v2.py)) is used automatically when `backend/models/ulcertrace_v2.pt` is present; otherwise an older ulcer / normal model.
+- **What the result does and doesn't say:** in the v3 training run's test on two datasets it never trained on, the model reliably separates healthy skin from an ulcer or wound (99.4% of problems caught), but it cannot reliably tell a diabetic ulcer from other wounds. The app therefore reports "signs of an ulcer or wound — needs attention" and does not name the type. In-distribution validation scores (AUC ≈ 1.0) are inflated because each public dataset has its own camera and setting; models are judged with leave-one-dataset-out testing ([`mlops/`](mlops/)).
 - **Grad-CAM:** heatmap of the image regions that influenced the prediction most, overlaid on the photo. It shows where the model looked; it does not measure wound size or depth.
 - **Risk score (0–100):** a transparent sum of points ([`backend/app/services/risk.py`](backend/app/services/risk.py)): photo analysis 0–40 (model probability of an ulcer or wound), age 0–10, BMI 0–10, years with diabetes 0–15, infection signs 0–15. When the photo shows no wound, the scan result is capped at Low. The app shows each user exactly what their score is made of.
 - **Explanation:** every result includes a plain-language summary, for example:
 
-> *"The photo shows signs of a diabetic foot ulcer (97% model confidence). Risk score 72/100 (Very High). Biggest contributors: photo analysis (+39), years with diabetes (+15), infection signs (+10)."*
+> *"The photo shows signs of an ulcer or wound that needs attention (97% model confidence). The AI can't tell what type of wound it is, so please have a doctor or nurse look at it. Risk score 72/100 (Very High). Biggest contributors: photo analysis (+39), years with diabetes (+15), infection signs (+10)."*
 
 The app does not report an "affected area" percentage: the models don't measure it.
+
+**Rate limits and caching.** Requests are limited per visitor IP ([`backend/app/utils/rate_limit.py`](backend/app/utils/rate_limit.py)): AI analysis 8/min and 60/hour, PDF reports 10/min, assistant 20/min, sign-in routes 20/min, everything else 120/min; health checks are never limited. Set `RATE_LIMIT_MULTIPLIER` to scale them or `RATE_LIMIT_ENABLED=false` to turn them off. API responses are sent with `Cache-Control: no-store` (health data); uploaded photos are cached privately by the browser; verified sign-in tokens and identical re-analyses are cached in memory for a few minutes.
 
 **Smoke test.** `python scripts/real_image_test.py` runs five ulcer images from `datasets/` through the live API; all five were classified as ulcer with Grad-CAM generated. Five positive images can show the pipeline works end to end, but they say nothing about accuracy. Use a held-out test set with both classes for that (see [`mlops/`](mlops/)).
 

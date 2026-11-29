@@ -6,7 +6,11 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import JSONResponse
+from fastapi.middleware.gzip import GZipMiddleware
+from starlette.middleware.base import BaseHTTPMiddleware
 from prometheus_client import make_asgi_app
+
+from app.utils.rate_limit import rate_limit_middleware
 
 logging.basicConfig(
     level=logging.INFO,
@@ -84,6 +88,25 @@ app = FastAPI(
 # TODO: Restrict to specific origins in production
 cors_origins = ["*"]
 logger.info(f"CORS origins: {cors_origins}")
+
+# ── Rate limiting + cache headers ────────────────────────────────────────────
+# Starlette runs the middleware added LAST first, so these are added before CORS: that way
+# a 429 "please wait" reply still gets CORS headers and the browser can show the message.
+async def cache_headers(request: Request, call_next):
+    response = await call_next(request)
+    path = request.url.path
+    if path.startswith("/uploads/") and response.status_code == 200:
+        # File names are random UUIDs and never change. "private" keeps medical photos out of
+        # shared caches/CDNs while letting the user's own browser reuse them.
+        response.headers["Cache-Control"] = "private, max-age=2592000, immutable"
+    elif "cache-control" not in response.headers:
+        # API answers are personal health data: never store them in shared or browser caches.
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+app.add_middleware(BaseHTTPMiddleware, dispatch=cache_headers)
+app.add_middleware(BaseHTTPMiddleware, dispatch=rate_limit_middleware)
+app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 app.add_middleware(
     CORSMiddleware,

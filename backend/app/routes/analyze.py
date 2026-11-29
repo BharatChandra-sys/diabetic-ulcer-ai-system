@@ -5,8 +5,12 @@ from typing import Optional
 from app.database import get_db
 from app.auth.dependencies import optional_auth
 from app.models import User
+from app.ml.photo_gate import check_photo
+from app.services.risk import current_explanation
 import os
 import uuid
+import hashlib
+from app.utils.cache import TTLCache
 from datetime import datetime
 import logging
 
@@ -27,8 +31,12 @@ router = APIRouter(prefix="/predictions", tags=["predictions"])
 # Same folder main.py serves at /uploads, regardless of the working directory.
 UPLOAD_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "uploads")
 
-# In-memory storage for demo results (replace with database in production)
-_scan_results_cache = {}
+# Recent results, so the result page opens instantly (and works for guests, who have no history).
+# Bounded and time-limited so memory can't grow without limit; signed-in users' results are
+# only returned to the same user. Saved scans are always available from the database.
+_scan_results_cache = TTLCache(maxsize=200, ttl=2 * 3600)
+# Model output for identical photo bytes + details (heatmap included).
+_inference_cache = TTLCache(maxsize=32, ttl=3600, copy_values=True)
 
 
 @router.post("/analyze")
@@ -65,10 +73,38 @@ async def analyze_foot_scan(
     except Exception as e:
         logger.error(f"Failed to save uploaded file: {e}")
         raise HTTPException(status_code=500, detail="Failed to save uploaded image")
-    
+
+    # Photo check: only foot / wound photos go to the ulcer model. Anything else (a face,
+    # a pet, a room, a blank frame) would still get a "healthy/ulcer" answer, which is meaningless.
+    ok, gate_score, reason = check_photo(file_path)
+    if not ok:
+        try:
+            os.remove(file_path)
+        except OSError:
+            pass
+        logger.info(f"Photo rejected by photo check ({reason}, score={gate_score})")
+        if reason == "unreadable":
+            raise HTTPException(status_code=422, detail={
+                "code": "unreadable_image",
+                "message": "We couldn't read this image. Please upload a clear JPG or PNG photo.",
+            })
+        raise HTTPException(status_code=422, detail={
+            "code": "not_a_foot",
+            "message": "This doesn't look like a photo of a foot. Please take a close, well-lit photo "
+                       "of the foot or wound and try again.",
+        })
+
+    # Identical photo bytes + identical health details give an identical answer, so a retry or a
+    # double tap reuses the earlier result instead of running the model again.
+    cache_key = hashlib.sha256(content).hexdigest() + f"|{age}|{bmi}|{diabetes_duration}|{infection_signs}"
+    cached = _inference_cache.get(cache_key)
+
     # Run AI inference (local or remote based on configuration)
     try:
-        if USE_REMOTE_ML:
+        if cached is not None:
+            result = cached
+            logger.info("Analysis served from cache (identical photo and details)")
+        elif USE_REMOTE_ML:
             # Call remote Hugging Face ML service (async)
             result = await run_inference_async(
                 image_url=file_path,
@@ -89,6 +125,8 @@ async def analyze_foot_scan(
             )
             logger.info(f"Local ML inference completed: {result['prediction']} with {result['confidence']:.2f} confidence")
         
+        if cached is None:
+            _inference_cache.set(cache_key, result)
         logger.info(f"GradCAM overlay generated: {'Yes' if result.get('gradcam_overlay') else 'No'}")
         logger.info(f"SHAP importance keys: {list(result.get('shap_importance', {}).keys())}")
     except Exception as e:
@@ -125,7 +163,7 @@ async def analyze_foot_scan(
     }
     
     # Store in cache for retrieval
-    _scan_results_cache[result_id] = analysis_result
+    _scan_results_cache.set(result_id, (user.id if user else None, analysis_result))
     
     # Save to history if user is logged in and requested
     if user and save_to_history:
@@ -183,9 +221,12 @@ async def get_prediction_result(
     """
     
     # Check in-memory cache first
-    if prediction_id in _scan_results_cache:
-        logger.info(f"Retrieved prediction {prediction_id} from cache")
-        return _scan_results_cache[prediction_id]
+    hit = _scan_results_cache.get(prediction_id)
+    if hit is not None:
+        owner_id, cached_result = hit
+        if owner_id is None or (user and user.id == owner_id):
+            logger.info(f"Retrieved prediction {prediction_id} from cache")
+            return cached_result
     
     # If user is authenticated, check database
     if user:
@@ -213,7 +254,7 @@ async def get_prediction_result(
                 "severity": prediction.severity,
                 "image_url": photo_url_for(prediction),
                 "heatmap_url": prediction.heatmap_data,
-                "explanation_text": prediction.explanation_text,
+                "explanation_text": current_explanation(prediction.explanation_text),
                 "analyzed_at": prediction.created_at.isoformat() if prediction.created_at else None,
                 "saved_to_history": True,
                 "recommendations": details.get("recommendations") or [],

@@ -119,14 +119,16 @@ def generate_prediction_report_pdf(
         risk_score = prediction_data.get('risk_score', 0.0)
         risk_level = prediction_data.get('risk_level', 'Unknown')
         severity = prediction_data.get('severity', 'Unknown')
-        result_label = {"ulcer": "Signs of a diabetic foot ulcer", "wound": "Wound or sore (not typical of a diabetic ulcer)",
+        # The model can't reliably tell a diabetic ulcer from other wounds, so both read the same.
+        result_label = {"ulcer": "Signs of an ulcer or wound - needs attention",
+                        "wound": "Signs of an ulcer or wound - needs attention",
                         "normal": "No ulcer or wound found"}.get(str(prediction).lower(), str(prediction).capitalize())
 
         # Affected area is not reported: the model does not measure it.
         results_data = [
             ["Metric", "Result"],
             ["Result", result_label],
-            ["Model confidence", f"{confidence*100:.0f}%"],
+            ["Model confidence", f"{min(confidence * 100, 99):.0f}%"],
             ["Risk Score", f"{risk_score:.0f}/100"],
             ["Risk Level", risk_level],
             ["Severity", severity],

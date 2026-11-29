@@ -98,7 +98,12 @@ export default function NewScan() {
       if (result.saved_to_history === false) toast('Result ready, but it couldn’t be saved to your history.', 'info')
       navigate(`/scan/${result.id}`, { state: { result, preview } })
     } catch (err) {
-      if (!controller.signal.aborted) setError(errorMessage(err, 'We couldn’t analyse this photo. Please try again.'))
+      if (!controller.signal.aborted) {
+        const code = err?.response?.data?.detail?.code
+        // Rejected by the photo check: drop the photo so the next tap retakes it
+        if (code === 'not_a_foot' || code === 'unreadable_image') { setFile(null); setPreview(null) }
+        setError(errorMessage(err, 'We couldn’t analyse this photo. Please try again.'))
+      }
       setBusy(false)
     }
   }

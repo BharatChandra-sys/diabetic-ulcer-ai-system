@@ -40,9 +40,14 @@ export function errorMessage(err, fallback = 'Something went wrong. Please try a
   if (status === 401) return 'Your session has expired. Please sign in again.'
   if (status === 413) return 'That image is too large. Please choose one under 10 MB.'
   if (status === 404) return 'We couldn’t find that record.'
+  if (status === 429) {
+    const wait = Number(err.response.headers?.['retry-after'])
+    return data?.detail?.message || `Too many requests. Please wait ${wait > 0 ? `${wait} seconds` : 'a moment'} and try again.`
+  }
   const detail = data?.detail
   if (typeof detail === 'string') return detail
   if (Array.isArray(detail) && detail[0]?.msg) return detail[0].msg
+  if (typeof detail?.message === 'string') return detail.message
   if (typeof data?.message === 'string') return data.message
   if (status >= 500) return 'The server ran into a problem. Please try again shortly.'
   return fallback
@@ -65,6 +70,21 @@ export function mediaUrl(src) {
 
 // ── Scans ────────────────────────────────────────────────────────────────────
 
+// Short-lived in-memory cache for this tab: reopening a scan or going back to History
+// doesn't refetch. Cleared on sign-out (page reload) and whenever a new scan is saved.
+const memo = new Map()
+const SCAN_TTL = 10 * 60 * 1000
+const HISTORY_TTL = 30 * 1000
+async function cached(key, ttl, load) {
+  const hit = memo.get(key)
+  if (hit && Date.now() - hit.at < ttl) return hit.promise
+  const promise = load().catch((e) => { memo.delete(key); throw e })
+  memo.set(key, { at: Date.now(), promise })
+  return promise
+}
+export function clearApiCache() { memo.clear() }
+const forget = (prefix) => { for (const k of memo.keys()) if (k.startsWith(prefix)) memo.delete(k) }
+
 export async function analyzeScan(file, clinical = {}, { signal, onUploadProgress } = {}) {
   const form = new FormData()
   form.append('image', file, file.name || 'scan.jpg')
@@ -78,17 +98,19 @@ export async function analyzeScan(file, clinical = {}, { signal, onUploadProgres
 
   // ML inference can cold-start on the hosted model, so allow plenty of time.
   const { data } = await api.post('/predictions/analyze', form, { timeout: 180000, signal, onUploadProgress })
+  forget('history:')
   return data
 }
 
-export async function getScan(id) {
-  const { data } = await api.get(`/predictions/${encodeURIComponent(id)}`)
-  return data
+export function getScan(id) {
+  return cached(`scan:${id}`, SCAN_TTL, async () => (await api.get(`/predictions/${encodeURIComponent(id)}`)).data)
 }
 
-export async function getHistory({ limit = 20, offset = 0 } = {}) {
-  const { data } = await api.get('/predictions/history', { params: { limit, offset } })
-  return { items: data?.predictions || [], total: data?.total ?? 0 }
+export function getHistory({ limit = 20, offset = 0 } = {}) {
+  return cached(`history:${auth.currentUser?.uid}:${limit}:${offset}`, HISTORY_TTL, async () => {
+    const { data } = await api.get('/predictions/history', { params: { limit, offset } })
+    return { items: data?.predictions || [], total: data?.total ?? 0 }
+  })
 }
 
 export async function downloadScanReport(historyId) {

@@ -6,13 +6,16 @@ The frontend sends:  Authorization: Bearer <Firebase ID token>
 This dependency verifies the token with Firebase Admin SDK,
 then looks up (or auto-creates) the matching User row in the DB.
 """
+import hashlib
 import logging
+import time
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import User
+from app.utils.cache import TTLCache
 
 logger = logging.getLogger(__name__)
 security = HTTPBearer()
@@ -63,14 +66,28 @@ def _init_firebase():
 
 # ── Token verification ────────────────────────────────────────────────────────
 
+# check_revoked=True makes a network call to Firebase on every request. A verified token is
+# remembered for up to 5 minutes (never past its own expiry), so revocations still take
+# effect within 5 minutes while ordinary requests skip the round trip.
+_token_cache = TTLCache(maxsize=2048, ttl=300)
+
+
 def _verify_firebase_token(token: str) -> dict | None:
     """Return decoded Firebase token dict, or None on failure."""
+    key = hashlib.sha256(token.encode()).hexdigest()
+    cached = _token_cache.get(key)
+    if cached is not None:
+        if cached.get("exp", 0) > time.time():
+            return cached
+        _token_cache.delete(key)
     try:
         from firebase_admin import auth as fb_auth
-        return fb_auth.verify_id_token(token, check_revoked=True)
+        decoded = fb_auth.verify_id_token(token, check_revoked=True)
     except Exception as e:
         logger.debug(f"Firebase token verification failed: {e}")
         return None
+    _token_cache.set(key, decoded, ttl=min(300, decoded.get("exp", 0) - time.time()))
+    return decoded
 
 def _verify_legacy_jwt(token: str) -> str | None:
     """Fallback: verify our old HS256 JWT and return email."""
