@@ -81,7 +81,10 @@ def load_v2():
             "arch": ck["arch"],
             "classes": ck.get("classes", CLASSES),
             "temperature": float(ck.get("temperature", 1.0)),
-            "threshold": float(ck.get("threshold", 0.5)),
+            # The v2 training run picked 0.988 by breaking ties towards the strictest cut-off,
+            # which missed ulcers. For screening we prefer catching more: default 0.5,
+            # adjustable with ULCERTRACE_V2_THRESHOLD.
+            "threshold": float(os.getenv("ULCERTRACE_V2_THRESHOLD", "0.5")),
             "img_size": img,
             "mean": ck.get("mean", (0.485, 0.456, 0.406)),
             "std": ck.get("std", (0.229, 0.224, 0.225)),
