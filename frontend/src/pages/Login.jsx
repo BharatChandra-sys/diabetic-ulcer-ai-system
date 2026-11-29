@@ -12,7 +12,7 @@ export default function Login() {
   const location = useLocation()
   const from = location.state?.from?.pathname || '/dashboard'
 
-  const [email, setEmail] = useState(localStorage.getItem('remember_email') || '')
+  const [email, setEmail] = useState(location.state?.email || localStorage.getItem('remember_email') || '')
   const [password, setPassword] = useState('')
   const [rememberMe, setRememberMe] = useState(!!localStorage.getItem('remember_email'))
   const [loading, setLoading] = useState(null) // 'email' | 'google' | null
